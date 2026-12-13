@@ -1,5 +1,8 @@
 const {d6} = require("../dice");
 const {STELLAR_TYPES, isAnomaly, isBrownDwarf} = require("../utils");
+const { StellarTable } = require('./StellarTable');
+
+// WBH 19: Star Diameter by Class
 const DIAMETER = {
   'O0': {
     'Ia': 25,
@@ -144,6 +147,10 @@ const DIAMETER = {
   'Y5': {'': 0.1},
 }
 
+// WBH 18: "The same variances optionally applied to star mass can apply to the
+// values in the Star Diameter by Class table" -- and so does the interpolation.
+const diameterTable = new StellarTable('diameter', DIAMETER);
+
 const starDiameter = (star) => {
   if (star.stellarType === STELLAR_TYPES.WhiteDwarf) {
     return 1 / star.mass * 0.01;
@@ -156,7 +163,8 @@ const starDiameter = (star) => {
   } else if (isAnomaly(star.stellarType)) {
     return null;
   } else {
-    return DIAMETER[star.dataKey][star.stellarClass];
+    // WBH 19: interpolate between the table rows rather than snapping to one.
+    return diameterTable.valueFor(star.stellarType, star.subtype, star.stellarClass);
   }
 }
 

@@ -1,4 +1,7 @@
 const {STELLAR_TYPES, isNonBrownDwarfAnomaly} = require("../utils");
+const { StellarTable } = require('./StellarTable');
+
+// WBH 17: Star Mass and Temperature by Class, Temperature column
 const TEMPERATURE = {
   'O0': 50000,
   'O5': 40000,
@@ -23,6 +26,14 @@ const TEMPERATURE = {
   'Y5': 300,
 }
 
+// WBH 17: "Actual temperature values can be extrapolated from the table below
+// but should not be varied outside the range for that stellar subtype."
+// One value per row, so this table is not indexed by luminosity class.
+const temperatureTable = new StellarTable('temperature', TEMPERATURE, {
+  byClass: false,
+  precision: 0,
+});
+
 const starTemperature = (star) => {
   if (star.stellarType === STELLAR_TYPES.WhiteDwarf || star.stellarType === STELLAR_TYPES.NeutronStar) {
     if (star.mass < 0.1)
@@ -46,7 +57,8 @@ const starTemperature = (star) => {
   } else if (isNonBrownDwarfAnomaly(star)) {
     return null;
   } else
-    return TEMPERATURE[star.dataKey];
+    // WBH 17: interpolate between the table rows rather than snapping to one.
+    return temperatureTable.valueFor(star.stellarType, star.subtype, star.stellarClass);
 }
 
 module.exports = starTemperature;

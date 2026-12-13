@@ -73,6 +73,12 @@ const unusualStarLookup = () => {
       stellarClass: stellarClassification.stellarClass,
     });
 
+  // WBH 16: "Change any result of O-type stars to B-type to avoid large
+  // protostars - these rare and massive stars pass into the main sequence too
+  // quickly to pass through a protostar phase."
+  if (stellarClassification.isProtostar && stellarClassification.stellarType === 'O')
+    stellarClassification.stellarType = 'B';
+
   return stellarClassification;
 };
 

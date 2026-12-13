@@ -7,3 +7,4 @@ output
 .env
 logs
 /exclude.txt
+source_docs

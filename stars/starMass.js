@@ -1,6 +1,8 @@
 const { twoD6, die, d6, d10 } = require('../dice');
 const { STELLAR_TYPES } = require('../utils');
+const { StellarTable } = require('./StellarTable');
 
+// WBH 17: Star Mass and Temperature by Class
 const MASS = {
   O0: {
     Ia: 200,
@@ -145,6 +147,9 @@ const MASS = {
   Y5: { '': 0.013 },
 };
 
+// WBH 17: masses between the printed 0/5/9 subtype rows are interpolated.
+const massTable = new StellarTable('mass', MASS);
+
 const starMass = (star) => {
   if (star.stellarType === STELLAR_TYPES.BrownDwarf) {
     return d6() / 100 + (twoD6() + twoD6() - 1) / 1000;
@@ -169,7 +174,8 @@ const starMass = (star) => {
     return MASS[star.dataKey][star.stellarClass];
   } else if (!star.isAnomaly) {
     try {
-      return MASS[star.dataKey][star.stellarClass];
+      // WBH 17: interpolate between the table rows rather than snapping to one.
+      return massTable.valueFor(star.stellarType, star.subtype, star.stellarClass);
     } catch (e) {
       console.log(e, star.dataKey, star.stellarClass);
     }

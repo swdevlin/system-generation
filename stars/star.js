@@ -11,7 +11,8 @@ const {
   isBrownDwarf,
 } = require('../utils');
 const { MINIMUM_ALLOWABLE_ORBIT } = require('./index');
-const { twoD6, d6, d3, d10, d100 } = require('../dice');
+const { twoD6 } = require('../dice');
+const { StarAgeGenerator } = require('./StarAgeGenerator');
 const starMass = require('./starMass');
 const starDiameter = require('./starDiameter');
 const starTemperature = require('./starTemperature');
@@ -62,21 +63,8 @@ class Star extends StellarObject {
 
     this.temperature = starTemperature(this);
 
-    const mainSequenceLifespan = 10 / this.mass ** 2.5;
-    if (this.stellarClass === 'III') {
-      this.age = mainSequenceLifespan;
-      this.age += mainSequenceLifespan / (4 / this.mass);
-      this.age += ((mainSequenceLifespan / (10 * this.mass ** 3)) * d100()) / 100;
-    } else if (this.stellarClass === 'IV') {
-      this.age = mainSequenceLifespan / (4 / this.mass);
-      this.age = mainSequenceLifespan + (this.age * d100()) / 100;
-    } else if (this.mass > 0.9) {
-      this.age = (mainSequenceLifespan * (d6() - 1 / (d6() / 6))) / 6;
-    } else {
-      this.age = (d6() * 2) / (d3() + d10() / 10);
-    }
-    if (this.mass < 4.7 && this.age < 0.01) this.age = 0.01;
-    this.age = Math.round(this.age * 100) / 100;
+    // WBH 20-22
+    this.age = new StarAgeGenerator().generate(this);
 
     this.colour = StarColour[this.stellarType];
     if (this.colour === undefined) this.colour = null;
