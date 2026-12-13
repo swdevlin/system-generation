@@ -214,6 +214,13 @@ class SurfaceLiquidGenerator {
     const previous = hydrographics.liquid;
     hydrographics.liquid = this.getLiquid(planet);
     if (hydrographics.liquid === null) {
+      // A world defined by a UWP keeps the hydrographics its author stated,
+      // the same way ClimateGenerator keeps its stated temperature rather than
+      // recomputing one. Only a world the generator rolled up boils dry.
+      if (planet.fromUWP) {
+        hydrographics.liquid = previous;
+        return hydrographics;
+      }
       hydrographics.code = 0;
       hydrographics.percentage = 0;
       hydrographics.distribution = 0;

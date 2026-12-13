@@ -11,6 +11,10 @@ const assignMoonSocialCharacteristics = (star, moon, {
   allowCaptiveGovernment = true,
   governmentTypes,
 } = {}) => {
+  // As for planets: a moon built from a definition UWP keeps the profile the
+  // author gave it, even when the native sophont roll succeeds.
+  if (moon.fromUWP) return;
+
   assignPopulation(star, moon);
 
   moon.government.code = rollGovernmentCode(moon.population.code, {

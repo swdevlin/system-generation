@@ -11,6 +11,12 @@ const assignSocialCharacteristics = (star, planet, {
   allowCaptiveGovernment = true,
   governmentTypes,
 } = {}) => {
+  // A planet built from a definition UWP already has its starport, population,
+  // government, law level and tech level stated by the author. A native
+  // sophont may still arise there, but it must not rewrite that profile --
+  // the same reason assignMainWorldSocialCharacteristics declines to.
+  if (planet.fromUWP) return;
+
   console.log('  assigning social characteristics');
   assignPopulation(star, planet);
 
