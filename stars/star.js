@@ -116,15 +116,25 @@ class Star extends StellarObject {
     return this.orbitType === ORBIT_TYPES.COMPANION;
   }
 
-  get minimumAllowableOrbit() {
+  // WBH 39 - the Minimum Allowable Orbit# table, with no companion adjustment applied.
+  // Use this when attaching a companion, as minimumAllowableOrbit reads this.companion.
+  get tableMinimumAllowableOrbit() {
     if (this.stellarType === STELLAR_TYPES.WhiteDwarf) return 0;
     else if (this.stellarType === STELLAR_TYPES.NeutronStar) return 0.001;
     else if (isAnomaly(this.stellarType) && !isBrownDwarf(this.stellarType)) return 0.0;
-    else {
-      const mao = MINIMUM_ALLOWABLE_ORBIT[this.dataKey][this.stellarClass];
-      if (this.companion) return Math.max(0.5 + this.companion.eccentricity, mao);
-      else return mao;
-    }
+    else return MINIMUM_ALLOWABLE_ORBIT[this.dataKey][this.stellarClass];
+  }
+
+  // WBH 38 rule 2 - orbits around a star and its companion are circumbinary. Any Orbit#
+  // below 0.50 plus the companion's eccentricity is unavailable, and for stars with an MAO
+  // greater than 0.2 the MAO is added to that unavailable range.
+  get minimumAllowableOrbit() {
+    const mao = this.tableMinimumAllowableOrbit;
+    if (!this.companion) return mao;
+
+    const blocked = 0.5 + this.companion.eccentricity;
+    if (mao > 0.2) return blocked + mao;
+    else return blocked;
   }
 
   addStellarObject(item) {

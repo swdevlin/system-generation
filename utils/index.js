@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { d6, twoD6 } = require('../dice');
+const { twoD6 } = require('../dice');
 const Random = require('random-js').Random;
 
 const r = new Random();
@@ -91,29 +91,6 @@ const determineDataKey = (stellarType, subtype) => {
   }
 
   return dataKey;
-};
-
-const companionOrbit = () => {
-  return d6() / 10 + (twoD6() - 7) / 100;
-};
-
-const additionalStarDM = (primary) => {
-  let dm = 0;
-  switch (primary.stellarClass) {
-    case 'Ia':
-    case 'Ib':
-    case 'II':
-    case 'III':
-    case 'IV':
-      dm = 1;
-      break;
-    case 'V':
-    case 'VI':
-      if (['O', 'B', 'A', 'F'].includes(primary.stellarType)) dm = 1;
-      else if (primary.stellarType === 'M') dm = -1;
-      break;
-  }
-  return dm;
 };
 
 const shuffleArray = (array) => {
@@ -233,8 +210,6 @@ const isBrownDwarf = (type) => {
 };
 
 module.exports = {
-  additionalStarDM: additionalStarDM,
-  companionOrbit: companionOrbit,
   computeBaseline: computeBaseline,
   deconstructUWP: deconstructUWP,
   determineDataKey: determineDataKey,

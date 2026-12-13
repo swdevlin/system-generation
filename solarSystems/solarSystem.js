@@ -178,8 +178,8 @@ class SolarSystem {
     let minOrbit;
     const primary = this.primaryStar;
     if (primary.stellarType !== 'D') {
+      // minimumAllowableOrbit already folds in the companion blocking rule (WBH 38 rule 2).
       minOrbit = primary.minimumAllowableOrbit;
-      if (primary.companion) minOrbit = Math.max(minOrbit, 0.5 + primary.companion.eccentricity);
 
       primary.availableOrbits = [];
       if (this.stars.length > 1)
@@ -206,7 +206,6 @@ class SolarSystem {
       const star = this.stars[i];
       if (star.stellarType === 'D') continue;
       let minOrbit = star.minimumAllowableOrbit;
-      if (star.companion) minOrbit = Math.max(minOrbit, 0.5 + star.companion.eccentricity);
 
       maxOrbit = star.orbit - 3.0;
       if (i < this.stars.length - 1 && this.stars[i + 1].orbitType - star.orbitType === 1)

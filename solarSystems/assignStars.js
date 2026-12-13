@@ -1,51 +1,30 @@
 const { determineStarClassification } = require('../stars/determineStarClassification');
 const Star = require('../stars/star');
-const { ORBIT_TYPES, additionalStarDM, calculatePeriod } = require('../utils');
-const { twoD6, d6 } = require('../dice');
+const { ORBIT_TYPES } = require('../utils');
+const { twoD6 } = require('../dice');
 const generateCloseSecondary = require('../stars/generateCloseSecondary');
-const addCompanion = require('../stars/addCompanion');
 const generateNearSecondary = require('../stars/generateNearSecondary');
 const generateFarSecondary = require('../stars/generateFarSecondary');
-const companionDM = require('../stars/companionDM');
+const CompanionStarGenerator = require('../stars/CompanionStarGenerator');
 
 const assignStars = ({ solarSystem, unusualChance, realisticStarDistribution }) => {
-  const classification = determineStarClassification({ unusualChance: unusualChance, realisticStarDistribution });
-  const s = new Star(classification, ORBIT_TYPES.PRIMARY);
-  solarSystem.addPrimary(s);
+  const classification = determineStarClassification({ unusualChance, realisticStarDistribution });
+  const primary = new Star(classification, ORBIT_TYPES.PRIMARY);
+  solarSystem.addPrimary(primary);
 
-  let dm = additionalStarDM(s);
-  let star;
-  if (twoD6() + dm >= 10) {
-    const classification = determineStarClassification({
-      unusualChance: unusualChance,
-      primary: solarSystem.primary,
-      orbitType: ORBIT_TYPES.COMPANION,
-      realisticStarDistribution,
-    });
-    star = new Star(classification, ORBIT_TYPES.COMPANION);
-    star.orbit = d6() / 10 + (twoD6() - 7) / 100;
-    star.period = calculatePeriod(star, solarSystem.primaryStar);
-    solarSystem.primaryStar.companion = star;
-  }
+  const companions = new CompanionStarGenerator({ unusualChance, realisticStarDistribution });
 
-  if (twoD6() + dm >= 10) {
-    star = generateCloseSecondary({ star: solarSystem.primaryStar, unusualChance: 0 });
-    if (twoD6() + companionDM(star) >= 10)
-      addCompanion({ star: star, unusualChance: unusualChance });
-    solarSystem.addStar(star);
-  }
+  if (CompanionStarGenerator.isPresent(primary)) companions.generate(primary);
 
-  if (twoD6() + dm >= 10) {
-    star = generateNearSecondary({ star: solarSystem.primaryStar, unusualChance: 0 });
-    if (twoD6() + companionDM(star) >= 10)
-      addCompanion({ star: star, unusualChance: unusualChance });
-    solarSystem.addStar(star);
-  }
+  // WBH 23 - the presence of a Close, Near or Far secondary is modified by the primary.
+  const dm = CompanionStarGenerator.presenceDM(primary);
 
-  if (twoD6() + dm >= 10) {
-    star = generateFarSecondary({ star: solarSystem.primaryStar, unusualChance: 0 });
-    if (twoD6() + companionDM(star) >= 10)
-      addCompanion({ star: star, unusualChance: unusualChance });
+  const secondaryGenerators = [generateCloseSecondary, generateNearSecondary, generateFarSecondary];
+  for (const generateSecondary of secondaryGenerators) {
+    if (twoD6() + dm < 10) continue;
+
+    const star = generateSecondary({ star: primary, unusualChance: 0 });
+    if (CompanionStarGenerator.isPresent(star)) companions.generate(star);
     solarSystem.addStar(star);
   }
 };

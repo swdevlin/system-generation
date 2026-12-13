@@ -11,8 +11,6 @@ const unusualStarLookup = require('../lookups/unusualStarLookup');
 const subtypeLookup = require('../lookups/subtypeLookup');
 const postStellarLookup = require('../lookups/postStellarLookup');
 
-let LAST_TYPE;
-
 const primaryStarClassification = ({ unusualChance, realisticStarDistribution }) => {
   let classification = new StellarClassification();
 
@@ -37,7 +35,12 @@ const primaryStarClassification = ({ unusualChance, realisticStarDistribution })
   return classification;
 };
 
-const multiStarClassification = ({ primary, unusualChance, orbitType, realisticStarDistribution }) => {
+const multiStarClassification = ({
+  primary,
+  unusualChance,
+  orbitType,
+  realisticStarDistribution,
+}) => {
   let classification = new StellarClassification();
   let type;
   if (isBrownDwarf(primary.stellarType)) {
@@ -57,7 +60,6 @@ const multiStarClassification = ({ primary, unusualChance, orbitType, realisticS
     type = secondaryStarLookup({ primary: primary, unusualChance: unusualChance });
   }
 
-  LAST_TYPE = type;
   if (type === 'Random') {
     classification = primaryStarClassification({ unusualChance, realisticStarDistribution });
     if (isHotter(classification, primary)) {
@@ -77,16 +79,21 @@ const multiStarClassification = ({ primary, unusualChance, orbitType, realisticS
       classification.stellarType = STELLAR_TYPES.BrownDwarf;
     else classification = makeCooler(primary);
   } else if (type === 'Sibling') {
+    // WBH 29 - a sibling is slightly cooler than its parent: shift the subtype 1D toward
+    // the cool end, carrying into the next cooler type past subtype 9, e.g. a sibling of a
+    // G8 V rolling a 3 is a K1 V, not a 'G11 V'.
     classification.stellarType = primary.stellarType;
     classification.stellarClass = primary.stellarClass;
-    if (classification.stellarType === 'M') {
-      classification.subtype = Math.min(9, primary.subtype + d6());
-      if (classification.stellarClass === 'IV') classification.stellarClass = 'III';
-    }
+    if (classification.stellarType === 'M' && classification.stellarClass === 'IV')
+      classification.stellarClass = 'III';
+
     if (primary.subtype !== null) {
-      if (primary.stellarType === 'Y') {
-        classification.subtype = Math.min(9, primary.subtype + 1);
-      } else {
+      if (primary.stellarType === 'Y') classification.subtype = Math.min(9, primary.subtype + 1);
+      else if (primary.stellarType === 'M')
+        // M has no cooler fusing type to carry into - TYPES_BY_TEMP puts the post-stellar
+        // 'D' next, which is not a temperature step - so an M sibling clamps at M9.
+        classification.subtype = Math.min(9, primary.subtype + d6());
+      else {
         classification.subtype = primary.subtype + d6();
 
         if (classification.subtype > 9) {
@@ -124,8 +131,14 @@ const multiStarClassification = ({ primary, unusualChance, orbitType, realisticS
   return classification;
 };
 
-const determineStarClassification = ({ unusualChance, primary, orbitType, realisticStarDistribution }) => {
-  if (!primary) return primaryStarClassification({ unusualChance: unusualChance, realisticStarDistribution });
+const determineStarClassification = ({
+  unusualChance,
+  primary,
+  orbitType,
+  realisticStarDistribution,
+}) => {
+  if (!primary)
+    return primaryStarClassification({ unusualChance: unusualChance, realisticStarDistribution });
   else
     return multiStarClassification({
       primary: primary,
@@ -139,5 +152,4 @@ module.exports = {
   determineStarClassification: determineStarClassification,
   primaryStarClassification: primaryStarClassification,
   multiStarClassification: multiStarClassification,
-  LAST_TYPE: LAST_TYPE,
 };

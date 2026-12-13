@@ -6,7 +6,7 @@ const { ORBIT_TYPES } = require('../utils');
 const { clearCache, ROLL_CACHE } = require('../dice');
 const SolarSystem = require('../solarSystems/solarSystem');
 const Star = require('../stars/star');
-const addCompanion = require('../stars/addCompanion');
+const CompanionStarGenerator = require('../stars/CompanionStarGenerator');
 
 chai.should();
 
@@ -44,7 +44,7 @@ describe('Brown Dwarf Tests', function () {
   it('Total Orbits with Companion', function () {
     ROLL_CACHE.push(3);
     ROLL_CACHE.push(6);
-    addCompanion({ star: solarSystem.primaryStar, unusualChance: 0 });
+    new CompanionStarGenerator({ unusualChance: 0 }).generate(solarSystem.primaryStar);
     const companion = solarSystem.primaryStar.companion;
     solarSystem.determineAvailableOrbits();
     solarSystem.primaryStar.availableOrbits.should.have.lengthOf(1);

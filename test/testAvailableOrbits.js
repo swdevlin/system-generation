@@ -26,18 +26,20 @@ describe('Available Orbits', function () {
     clearCache();
   });
 
-  it("if companion then minimum is 0.5 + companion's eccentricity", function () {
+  // WBH 38 rule 2
+  it("if companion and mao is 0.2 or less then minimum is 0.5 + companion's eccentricity", function () {
     const star = new Star({ stellarClass: 'V', stellarType: 'G', subtype: 0 }, ORBIT_TYPES.PRIMARY);
     star.companion = new Star(
       { stellarClass: 'V', stellarType: 'G', subtype: 0 },
       ORBIT_TYPES.COMPANION
     );
     star.companion.eccentricity = 0.3;
-    const mao = star.minimumAllowableOrbit;
-    mao.should.equal(0.8);
+    // G0 V has an MAO of 0.03, so the MAO is not added to the blocked range.
+    star.tableMinimumAllowableOrbit.should.equal(0.03);
+    star.minimumAllowableOrbit.should.equal(0.8);
   });
 
-  it("mao is max of star's mao and companion's eccentricity + 0.5", function () {
+  it('if companion and mao is over 0.2 then the mao is added to the blocked range', function () {
     const star = new Star(
       { stellarClass: 'Ib', stellarType: 'A', subtype: 5 },
       ORBIT_TYPES.PRIMARY
@@ -47,8 +49,17 @@ describe('Available Orbits', function () {
       ORBIT_TYPES.COMPANION
     );
     star.companion.eccentricity = 0.3;
-    const mao = star.minimumAllowableOrbit;
-    mao.should.equal(2.17);
+    // A5 Ib has an MAO of 2.17, so the blocked range is 0.5 + 0.3 + 2.17.
+    star.tableMinimumAllowableOrbit.should.equal(2.17);
+    star.minimumAllowableOrbit.should.be.closeTo(2.97, 1e-9);
+  });
+
+  it('without a companion the minimum is the bare table mao', function () {
+    const star = new Star(
+      { stellarClass: 'Ib', stellarType: 'A', subtype: 5 },
+      ORBIT_TYPES.PRIMARY
+    );
+    star.minimumAllowableOrbit.should.equal(2.17);
   });
 
   it('available orbits is not negative', function () {
