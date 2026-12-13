@@ -15,20 +15,28 @@ const SECONDARIES = [
   { key: 'far', generate: generateFarSecondary },
 ];
 
-const loadStarsFromDefinition = ({ definition, solarSystem, unusualChance }) => {
+const loadStarsFromDefinition = ({
+  definition,
+  solarSystem,
+  unusualChance,
+  realisticStarDistribution,
+}) => {
   // With no primary defined there is nothing to load, so roll the whole system instead.
   if (!definition.primary) {
-    assignStars({ solarSystem, unusualChance });
+    assignStars({ solarSystem, unusualChance, realisticStarDistribution });
     return;
   }
 
-  const companions = new CompanionStarGenerator({ unusualChance });
+  const companions = new CompanionStarGenerator({ unusualChance, realisticStarDistribution });
 
   let primary;
   if (definition.primary.type) {
     primary = starFromDefinition(definition.primary, ORBIT_TYPES.PRIMARY, unusualChance);
   } else {
-    primary = new Star(determineStarClassification({ unusualChance }), ORBIT_TYPES.PRIMARY);
+    primary = new Star(
+      determineStarClassification({ unusualChance, realisticStarDistribution }),
+      ORBIT_TYPES.PRIMARY
+    );
     if (definition.primary.companion) companions.generate(primary, definition.primary.companion);
   }
   solarSystem.addPrimary(primary);
@@ -40,6 +48,7 @@ const loadStarsFromDefinition = ({ definition, solarSystem, unusualChance }) => 
     const star = generate({
       star: solarSystem.primaryStar,
       unusualChance,
+      realisticStarDistribution,
       classification: secondaryDefinition.type
         ? predefinedClassification(secondaryDefinition)
         : null,

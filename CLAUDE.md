@@ -4,7 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Traveller RPG sector generator that creates solar systems using rules from Mongoose Publishing's World Builder's Handbook. Originally built for the Deepnight Revelation campaign.
+This is a Traveller RPG solar system generator that applies the rules from Mongoose
+Publishing's World Builder's Handbook. Originally built for the Deepnight Revelation
+campaign.
+
+**It is a stateless web service, not a CLI.** Every generator is reached over HTTP, takes
+JSON in and returns JSON out. There is no file output, no sector-level batch job and no
+database. Callers hold the state: to flesh out a system a client POSTs the JSON it already
+has and gets an enriched copy back.
 
 ## Commands
 
@@ -15,33 +22,51 @@ npm test
 # Run tests with coverage
 npm run coverage
 
-# Generate a single sector
-node generate.js -s sectors/SectorName.yaml -o output
+# Lint / format
+npm run lint
+npm run lint:fix
+npm run format
+npm run format:check
 
-# Run REST API service (port 3007)
+# Run the service (listens on 0.0.0.0:3007)
 npm start
 
-# Batch generate multiple sectors
-node generate-new.js
+# Container, blue/green on the external `kamal` network
+docker compose --profile blue up -d --build    # host 127.0.0.1:3008 -> 3007
+docker compose --profile green up -d --build   # host 127.0.0.1:3009 -> 3007
 ```
 
 ## Architecture
 
-### Entry Points
-- `generate.js` - CLI for single sector generation
-- `generate-new.js` - Batch processor for multiple sectors from `./sectors/`
-- `generator-service.js` - Express REST API on port 3007
+### Entry Point
+`generator-service.js` is the only entry point. It wires up the Express app: a JSON body
+parser (10mb limit), a Winston logger written to `logs/`, Morgan request logging, a
+`x-tenant-id` header read into `req.tenantId`, and one router per generator mounted from
+`service/`. `GET /health` backs the container healthcheck.
+
+Each file in `service/` is a thin Express router: it validates the request, calls into the
+domain code and serialises the result with `utils/toJSON.js`. Keep rule logic out of these
+routers and in the domain directories below.
 
 ### Generation Pipeline
-The sector generation flow in `sector/generateSector.js`:
-1. Iterate through 16 subsectors (A-P), each an 8x10 hex grid
-2. For each occupied hex, generate a solar system:
-   - `stars/` - Generate stellar objects (primary, companions)
-   - `gasGiants/` - Generate gas giants
-   - `planetoidBelts/` - Generate asteroid belts
-   - `terrestrialPlanet/` - Generate terrestrial worlds
-   - `moons/assignMoons.js` - Add moons to planets
-   - `atmosphere/assignAtmosphere.js` - Calculate atmospheric composition
+The widest-grained route is `POST /subsector`, which builds one 8x10 hex subsector. There
+is no sector-level loop: a client that wants a whole sector calls this route per subsector.
+
+`service/subsector.js` walks cols 1-8 and rows 1-10, decides occupancy from the subsector
+`type` chance, and calls `solarSystems/generateStarSystem.js` for each occupied hex. That
+in turn:
+1. Rolls or loads the stars - `solarSystems/assignStars.js` for a generated system,
+   `loadStarsFromDefinition.js` when the hex is predefined
+   - `stars/` - Stellar objects (primary, secondaries, companions)
+2. Fills the orbits
+   - `gasGiants/` - Gas giants
+   - `planetoidBelts/` - Asteroid belts
+   - `terrestrialPlanet/` - Terrestrial worlds
+   - `moons/assignMoons.js` - Moons
+   - `atmosphere/assignAtmosphere.js` - Atmospheric composition
+   - `climate/`, `hydrographics/`, `tidalLock/` - Surface conditions
+3. Assigns social characteristics - `population/`, `government/`, `lawLevel/`,
+   `techLevel/`, `economics/`, `starportCapacity/`
    - `utils/` - Habitability, resources, biodiversity calculations
 
 ### Key Classes
@@ -49,44 +74,101 @@ The sector generation flow in `sector/generateSector.js`:
 - `Star` / `StellarClassification` - Stellar object generation
 - `TerrestrialPlanet` - Worlds with atmosphere, population, tech level
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
+- `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector` - the generator-class
+  pattern the System Flexibility section below asks for; follow these when adding one
 
-### Output Formats
-Generation produces CSV, JSON, XML, SVG maps, and HTML. Output goes to `output/<SectorName>/`.
+### Output
+JSON response bodies only, serialised through `utils/toJSON.js`. The service writes nothing
+to disk except the Winston logs in `logs/`.
+
+`SolarSystem` still carries `systemMap()` (an SVG schematic) and `travelGrid()` (an HTML
+table), but no route returns them; the calls that wrote them to disk are commented out in
+`service/subsector.js`. `travellerMap/` is likewise unreachable. Treat all of this as dead
+code - do not assume it works, and prefer adding a route over reviving the file writers.
 
 ### Database
-PostgreSQL via Knex.js. Connection configured in `db/knexfile.js` using `DB_ENV` environment variable. Tables: `sector`, `solar_system`, `region`, `route`.
+None. The service is stateless and holds nothing between requests. `db/knexfile.js` is a
+leftover - `knex` is not a dependency and nothing requires the file.
 
 ### REST API Routes
-- `/gas_giant` - Generate gas giants
-- `/planetoid_belt` - Generate belts
-- `/star_system` - Generate complete systems
-- `/subsector` - Generate subsectors
 
-## Sector Definition Format
+| Route | Method | Input |
+| --- | --- | --- |
+| `/health` | GET | - |
+| `/gas_giant` | GET | `?size=GS\|GM\|GL` (default `GM`) |
+| `/planetoid_belt` | GET | - |
+| `/star` | GET | `?stellarType=&subtype=&stellarClass=` - one star's physical data |
+| `/star_system` | POST | `{ subsector, ...definition }` - one hex |
+| `/subsector` | POST | a subsector definition (see below) |
+| `/orbit_mechanics` | POST | `{ primaryStar }` - recomputes orbital positions in place |
+| `/uwp` | POST | `{ uwp, orbit, star }` - expands a UWP string into a full world |
+| `/social_characteristics` | POST | `{ system, population, government, lawLevel, techLevel, mainWorldCriteria, allowCaptiveGovernment, starport }` |
+| `/culture` | POST | `{ planet }` - needs `planet.population` and `planet.government` |
+| `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial }` |
 
-YAML files in `./sectors/`:
-```yaml
-name: SectorName
-abbreviation: SEC
-X: -19              # Galactic X coordinate
-Y: -7               # Galactic Y coordinate
-defaultSI: 3        # Default survey index
-subsectors:
-  - name: SubsectorName
-    type: MODERATE  # DENSE/STANDARD/MODERATE/LOW/SPARSE/MINIMAL/RIFT
-    index: A        # A through P
+Routers validate up front and return `400` with `{ error }` on bad input. Follow that
+pattern for new routes rather than letting a domain exception escape.
+
+## Subsector Definition Format
+
+Posted as the JSON body of `POST /subsector`. There are no definition files in the repo -
+the caller owns them.
+
+```jsonc
+{
+  "type": "MODERATE",   // DENSE/STANDARD/MODERATE/LOW/SPARSE/MINIMAL/
+                        // RIFT/RIFT_FADE/DEEP_RIFT/EMPTY - sets the per-hex chance
+  "defaultSI": 3,       // default survey index
+  "unusualChance": 10,  // percent chance of unusual/special stars
+
+  // Hex-level overrides. `systems` is exclusive: if present, ONLY those hexes are
+  // generated. `required` always generates, alongside the usual random hexes.
+  "systems":  [{ "x": 1, "y": 1, "name": "Zed", "primary": { "type": "G7", "class": "V" } }],
+  "required": [{ "x": 4, "y": 7, "name": "Anchor" }],
+  "exclude":  [{ "x": 2, "y": 3 }],
+
+  "populated": { },            // allegiance seeding, see solarSystems/populated.js
+  "governmentTypes": [],       // must not be an empty array - rejected with 400
+  "realisticStarDistribution": false,
+  "sophontCheck": "standard",
+  "maxNativeSophontTechLevel": 15,
+  "nativeTech": true,
+  "allowCaptiveGovernment": true,
+  "limitedMainWorldEccentricity": false
+}
 ```
+
+A hex definition may pin the stars: `primary`, and under it `companion`, `close`, `near`
+and `far`, each optionally with its own `companion`. Anything not pinned is rolled. See
+`solarSystems/loadStarsFromDefinition.js`.
+
+A pinned star's `type` is the type letter and subtype digit in one string (`"G7"`, `"M0"`),
+with `class` separate; `class: "giant"` rolls a giant class instead of naming one, and
+defaults to `V`. Anomalies take a bare code as the whole `type` and no class or subtype:
+`D`, `BD`, `BH`, `PSR`, `NS`, `SC`, `AN`, `NB`, `PS`. See `stars/predefinedClassification.js`.
 
 ## Environment Variables (.env)
 
-- `ICE_CAP_FREEZE_OFFSET` - Kelvin below the surface liquid's melting point where ice caps begin (default 10)
-- `DB_ENV` - Database environment: `dev` or `production`
+- `ICE_CAP_FREEZE_OFFSET` - Kelvin below the surface liquid's melting point where ice caps
+  begin (default 10). Read in `climate/IceCapGenerator.js`; this is the only variable the
+  code actually reads.
+
+`.env.template` also lists `DB_ENV`, which nothing uses since the database was dropped.
 
 ## Algorithm Notes
 
-Changes from World Builder's Handbook (documented in README.md):
+Changes from World Builder's Handbook (documented in README.md - keep the two in step):
 - Belt orbit calculation modified to prevent placing objects on wrong side of planets
 - Trojan orbit assignment happens after all other planet generation
+- The Multiple Stars Presence DM comes from the star being rolled for, not the system
+  primary, so a companion's chance follows the star it actually orbits
+- A Sibling of an M-type star clamps at subtype 9 instead of carrying into a cooler type,
+  because M is the coolest fusing type and the book names no target
+- Starport docking capacity takes two simplifications where the book leaves the result to
+  the Referee
+
+Comments in the rule code cite the handbook page they implement (`// WBH 27`). Keep that
+up when touching generators - it is how a rule gets checked against the book later.
 
 ## JavaScript style preferences
 

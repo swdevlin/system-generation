@@ -25,6 +25,8 @@ const generateStarSystem = (definition, subsector, row, col) => {
       subsector: subsector,
       definition: definition,
       solarSystem: solarSystem,
+      unusualChance: unusualChance,
+      realisticStarDistribution: subsector?.realisticStarDistribution,
     });
   } else {
     assignStars({

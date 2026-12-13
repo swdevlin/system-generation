@@ -1,6 +1,7 @@
 const { d6, twoD6 } = require('../dice');
 const { ORBIT_TYPES, calculatePeriod, isBrownDwarf, STELLAR_TYPES } = require('../utils');
 const { multiStarClassification } = require('./determineStarClassification');
+const { starEccentricity } = require('./starEccentricity');
 const Star = require('./star');
 
 // WBH 23-27. Generates the companion star that may sit in a very close orbit around any
@@ -47,8 +48,7 @@ class CompanionStarGenerator {
   // sit at 1D x the MAO of the star they orbit. Everything else uses the fractional range
   // of 0.05 to 0.65, which has its Orbit# variance built in.
   static orbit(star) {
-    if (['Ia', 'Ib', 'II', 'III'].includes(star.stellarClass))
-      return d6() * star.tableMinimumAllowableOrbit;
+    if (star.isGiant) return d6() * star.tableMinimumAllowableOrbit;
 
     return d6() / 10 + (twoD6() - 7) / 100;
   }
@@ -83,6 +83,16 @@ class CompanionStarGenerator {
     // Orbit# is read off the parent before the companion is attached, so that the giant
     // rule sees the bare table MAO rather than one already adjusted for a companion.
     companion.orbit = CompanionStarGenerator.orbit(star);
+
+    // WBH 27 - a companion orbits one star only, so it takes no DM for extra stars
+    // orbited. Its parent's age stands in for the system age, which is exact for a
+    // companion of the primary (WBH 20) and the closest available figure otherwise.
+    companion.eccentricity = starEccentricity({
+      starsOrbited: 1,
+      orbit: companion.orbit,
+      systemAge: star.age,
+    });
+
     star.companion = companion;
     companion.period = calculatePeriod(companion, star);
 

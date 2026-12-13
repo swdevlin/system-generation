@@ -16,11 +16,14 @@ const { StarAgeGenerator } = require('./StarAgeGenerator');
 const starMass = require('./starMass');
 const starDiameter = require('./starDiameter');
 const starTemperature = require('./starTemperature');
-const { starEccentricity } = require('./starEccentricity');
 const computeBaselineOrbitNumber = require('./computeBaselineOrbitNumber');
 const StellarObject = require('../stellarObject');
 
 class Star extends StellarObject {
+  // Luminosity classes the book treats as giants and supergiants. Class IV subgiants are
+  // deliberately excluded - both WBH rules that use this set name Ia, Ib, II and III only.
+  static GIANT_CLASSES = ['Ia', 'Ib', 'II', 'III'];
+
   constructor(classification, orbitType) {
     super();
     this.stellarClass = classification.stellarClass;
@@ -69,7 +72,9 @@ class Star extends StellarObject {
     this.colour = StarColour[this.stellarType];
     if (this.colour === undefined) this.colour = null;
 
-    if (orbitType !== ORBIT_TYPES.PRIMARY) this.eccentricity = starEccentricity(this);
+    // Eccentricity is left at the 0 StellarObject sets. WBH 27 needs the Orbit# and the
+    // number of stars orbited to roll it, and neither is known here, so the generator that
+    // places this star fills it in (see starEccentricity). A primary keeps 0.
 
     this.companion = null;
     this.orbit = 0;
@@ -116,6 +121,34 @@ class Star extends StellarObject {
     return this.orbitType === ORBIT_TYPES.COMPANION;
   }
 
+  get isGiant() {
+    return Star.GIANT_CLASSES.includes(this.stellarClass);
+  }
+
+  // WBH 23, Multiple Stars Presence: "Stars of class Ia, Ib, II and III cannot have Close
+  // secondary stars." Their Near and Far secondaries are unaffected.
+  get allowsCloseSecondary() {
+    return !this.isGiant;
+  }
+
+  // WBH 30 - the stars a body at `orbit` actually circles: this star, its companion, and
+  // any stars already placed inside that orbit along with their own companions. This is
+  // the 'orbits around' column of the book's star period table, and the same set the
+  // eccentricity DM for "each star an object directly orbits beyond the first" counts.
+  interiorStars(orbit) {
+    const stars = [this];
+    if (this.companion) stars.push(this.companion);
+
+    for (const body of this.stellarObjects) {
+      if (body.orbitType >= ORBIT_TYPES.GAS_GIANT) continue;
+      if (body.orbit >= orbit) continue;
+      stars.push(body);
+      if (body.companion) stars.push(body.companion);
+    }
+
+    return stars;
+  }
+
   // WBH 39 - the Minimum Allowable Orbit# table, with no companion adjustment applied.
   // Use this when attaching a companion, as minimumAllowableOrbit reads this.companion.
   get tableMinimumAllowableOrbit() {
@@ -137,16 +170,17 @@ class Star extends StellarObject {
     else return blocked;
   }
 
+  // WBH 30 - Period (years) = sqrt(AU^3 / (M + m)), where M is the combined mass of every
+  // star inside the orbit and m the mass of the orbiting body itself. Planets and belts
+  // carry their mass in Earth masses rather than solar, so only a star contributes m.
   addStellarObject(item) {
+    let mass = this.interiorStars(item.orbit).reduce((total, star) => total + star.mass, 0);
+    if (item.orbitType < ORBIT_TYPES.GAS_GIANT) mass += item.mass;
+
     let i = 0;
-    let mass = this.mass;
-    if (this.companion) mass += this.companion.mass;
-    while (i < this.stellarObjects.length && this.stellarObjects[i].orbit < item.orbit) {
-      if (this.stellarObjects[i].orbitType < ORBIT_TYPES.GAS_GIANT)
-        mass += this.stellarObjects[i].mass;
-      i++;
-    }
+    while (i < this.stellarObjects.length && this.stellarObjects[i].orbit < item.orbit) i++;
     this.stellarObjects.splice(i, 0, item);
+
     item.period = Math.sqrt(orbitToAU(item.orbit) ** 3 / mass) * 365.25;
   }
 
