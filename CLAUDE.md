@@ -87,8 +87,7 @@ table), but no route returns them; the calls that wrote them to disk are comment
 code - do not assume it works, and prefer adding a route over reviving the file writers.
 
 ### Database
-None. The service is stateless and holds nothing between requests. `db/knexfile.js` is a
-leftover - `knex` is not a dependency and nothing requires the file.
+None. The service is stateless and holds nothing between requests.
 
 ### REST API Routes
 
@@ -150,10 +149,8 @@ defaults to `V`. Anomalies take a bare code as the whole `type` and no class or 
 ## Environment Variables (.env)
 
 - `ICE_CAP_FREEZE_OFFSET` - Kelvin below the surface liquid's melting point where ice caps
-  begin (default 10). Read in `climate/IceCapGenerator.js`; this is the only variable the
-  code actually reads.
-
-`.env.template` also lists `DB_ENV`, which nothing uses since the database was dropped.
+  begin (default 10). Read in `climate/IceCapGenerator.js`, which falls back to the default
+  when the variable is absent or unparseable. This is the only variable the code reads.
 
 ## Algorithm Notes
 

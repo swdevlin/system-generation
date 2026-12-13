@@ -21,9 +21,6 @@ README.md
 LICENSE
 notes.txt
 
-# Database configuration templates
-db/knexfile.js.template
-
 # Logs
 *.log
 logs
