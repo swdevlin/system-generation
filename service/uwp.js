@@ -114,8 +114,7 @@ function processTerrestrialPlanet(starProxy, uwp, orbit) {
   for (const moon of planet.moons) {
     assignAtmosphere(starProxy, moon);
     if (moon.size === 'S' || moon.size === 'R' || moon.size === 0) {
-      moon.hydrographics.code = 0;
-      moon.hydrographics.percentage = 0;
+      moon.hydrographics.dryOut();
       continue;
     }
     moon.meanTemperature = meanTemperature(starProxy, moon);

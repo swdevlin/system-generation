@@ -7,6 +7,7 @@ const Government = require("../government/Government");
 const LawLevel = require("../lawLevel/LawLevel");
 const TechLevel = require("../techLevel/TechLevel");
 const {randomInt} = require("../dice");
+const Hydrographics = require("../hydrographics/Hydrographics");
 
 const SIZE_STEP = 1600;
 class TerrestrialPlanet extends StellarObject {
@@ -39,11 +40,7 @@ class TerrestrialPlanet extends StellarObject {
         this.atmosphere.taint = determineTaint(this.atmosphere);
       // todo: 10+
     }
-    this.hydrographics = {
-      code: components ? components.hydrographics : null,
-      percentage: null,
-      distribution: null
-    };
+    this.hydrographics = new Hydrographics(components ? components.hydrographics : null);
     this.population = new Population();
     this.population.code = components ? components.population : 0;
     this.government = new Government();

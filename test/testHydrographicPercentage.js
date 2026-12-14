@@ -8,10 +8,11 @@ const { hydrographicPercentage } = determineHydrographics;
 
 chai.should();
 
+// WBH 99 - Hydrographics Ranges
 function range(code) {
   if (code === 0) return [0, 5];
-  if (code === 10) return [95, 100];
-  return [code * 10 - 5, code * 10 + 4];
+  if (code === 10) return [96, 100];
+  return [code * 10 - 4, code * 10 + 5];
 }
 
 function makePlanet(overrides = {}) {
@@ -42,7 +43,7 @@ describe('hydrographic percentage', function () {
 
   it('is computed for a preset code', function () {
     const hydrographics = determineHydrographics(null, makePlanet({ hydrographics: { code: 7 } }));
-    hydrographics.percentage.should.be.within(65, 74);
+    hydrographics.percentage.should.be.within(66, 75);
   });
 
   it('keeps a preset percentage', function () {

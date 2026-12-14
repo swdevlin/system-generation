@@ -1,4 +1,5 @@
 const { randomInt } = require('../dice');
+const Hydrographics = require('./Hydrographics');
 
 const SurfaceLiquidsTable = [
   {
@@ -205,8 +206,10 @@ class SurfaceLiquidGenerator {
   // Called after the final mean temperature is known. Too cold: the liquid stays and freezes
   // (ice caps show how much). Too hot: pick a liquid viable at the new temperature, or boil off.
   reconcile(planet) {
-    const hydrographics = planet.hydrographics;
-    if (!hydrographics?.code) return hydrographics;
+    if (!planet.hydrographics) return planet.hydrographics;
+    const hydrographics = Hydrographics.from(planet.hydrographics);
+    planet.hydrographics = hydrographics;
+    if (!hydrographics.code) return hydrographics;
 
     const current = SurfaceLiquidsTable.find((l) => l.name === hydrographics.liquid);
     if (current && planet.meanTemperature <= current.boilingPointK) return hydrographics;
@@ -221,9 +224,7 @@ class SurfaceLiquidGenerator {
         hydrographics.liquid = previous;
         return hydrographics;
       }
-      hydrographics.code = 0;
-      hydrographics.percentage = 0;
-      hydrographics.distribution = 0;
+      hydrographics.dryOut();
     }
     if (hydrographics.liquid !== previous) hydrographics.previousLiquid = previous;
     return hydrographics;

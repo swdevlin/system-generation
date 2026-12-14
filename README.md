@@ -58,6 +58,35 @@ but M is the coolest fusing type, so there is no defined target - carrying on
 would produce a white dwarf, which is a post-stellar object rather than a
 cooler step on the same sequence.
 
+Hydrographics follows the World Builder's Handbook (pages 99-100) with three
+readings worth stating:
+- The book refines a code into a percentage by "adding a d10 roll to the lowest
+  value of the range", but also gives Hydrographics 0 as `-4 + d10` and
+  Hydrographics A as `96 + d10`. Read with a d10 numbered 1-10 those three rules
+  contradict the book's own Hydrographics Ranges table by one percent. They are
+  read here as a d10 numbered 0-9, which reproduces the printed table exactly
+  and still weights the extremes toward 0% and 100% as the book intends.
+- The hot (DM-2) and boiling (DM-6) hydrographics DMs are decided from the
+  world's computed mean temperature against the Habitable Zones Regions bands
+  on page 48 (hot from 304K, boiling above 353K), rather than from the book's
+  provisional temperature range proxied from the world's habitable zone
+  position. A body generated before its temperature is known - a planetoid belt
+  object, or a world on the first pass of `POST /uwp` - takes no temperature DM.
+  The DMs are skipped for very dense (D) and panthalassic (F7) atmospheres as
+  the book directs, and a world flagged `runawayGreenhouse` counts as boiling
+  (page 81).
+- Where the book's optional exotic liquids rule leaves a world's surface liquid
+  to the Referee, the generator picks one weighted by the relative abundance
+  column of the Possible Exotic Liquids table (page 102), restricted to liquids
+  viable between their melting and boiling points at the world's mean
+  temperature. Water is preferred whenever it is viable and the atmosphere is
+  below code A. Once the final mean temperature is known, a world whose liquid
+  has boiled away and has no viable replacement drops to Hydrographics 0; a
+  world defined by a UWP keeps the hydrographics its author stated. The table
+  is extended past the book's fifteen entries with molten metals, molten
+  sulphur and magma for very hot worlds, which the book mentions but does not
+  tabulate.
+
 Starport docking capacity (highport/downport total capacity, internal bay
 capacity, shipyard build capability) follows the World Builder's Handbook
 formulas, with two simplifications where the book leaves the result up to

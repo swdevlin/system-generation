@@ -74,7 +74,8 @@ in turn:
 - `Star` / `StellarClassification` - Stellar object generation
 - `TerrestrialPlanet` - Worlds with atmosphere, population, tech level
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
-- `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector` - the generator-class
+- `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector`,
+  `HydrographicsGenerator` - the generator-class
   pattern the System Flexibility section below asks for; follow these when adding one
 
 ### Output
