@@ -57,7 +57,11 @@ const assignBodies = (star, definition, solarSystem) => {
   let orbitIndex;
   const maxSpread = computeMaxSpread(star, definition.bodies);
   do {
-    star.resetNonStarBodies(definition.bodies.length + loops, maxSpread);
+    star.resetNonStarBodies(
+      definition.bodies.length + loops,
+      maxSpread,
+      solarSystem.stars.length - 1
+    );
     if (star.occupiedOrbits.length === 0) {
       console.log(
         `${solarSystem.sector} ${solarSystem.coordinates} ${definition.type} has no possible orbits`

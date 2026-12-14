@@ -229,8 +229,8 @@ class Star extends StellarObject {
     return orbit > this.availableOrbits.at(-1)[1];
   }
 
-  assignOrbits(primary, maxSpread = null) {
-    this.baseline = computeBaseline(this);
+  assignOrbits(primary, maxSpread = null, secondaryStars = 0) {
+    this.baseline = computeBaseline(this, secondaryStars);
     if (this.availableOrbits.length === 0) return;
 
     let baselineOrbitNumber = computeBaselineOrbitNumber(this);
@@ -260,6 +260,24 @@ class Star extends StellarObject {
     if (maxSpread !== null && this.spread > maxSpread) this.spread = maxSpread;
 
     this.markOccupiedOrbits();
+  }
+
+  // WBH 45 - the baseline number is "the sequence number of the planetary object closest
+  // to the HZCO", so the slot sitting nearest the habitable zone centre holds a world and
+  // is never handed out as an empty orbit. Null when the star has no slots at all.
+  get habitableZoneOrbitIndex() {
+    if (this.occupiedOrbits.length === 0) return null;
+    if (!Number.isFinite(this.hzco)) return null;
+
+    let best = 0;
+    for (let i = 1; i < this.occupiedOrbits.length; i++)
+      if (
+        Math.abs(this.occupiedOrbits[i] - this.hzco) <
+        Math.abs(this.occupiedOrbits[best] - this.hzco)
+      )
+        best = i;
+
+    return best;
   }
 
   nextAvailableOrbit(orbit) {
@@ -305,12 +323,12 @@ class Star extends StellarObject {
     return false;
   }
 
-  resetNonStarBodies(totalObjects, maxSpread = null) {
+  resetNonStarBodies(totalObjects, maxSpread = null, secondaryStars = 0) {
     this.totalObjects = totalObjects;
     for (let i = this.stellarObjects.length - 1; i >= 0; i--)
       if (this.stellarObjects[i].orbitType >= 10) this.stellarObjects.splice(i, 1);
     this.occupiedOrbits = [];
-    this.assignOrbits(null, maxSpread);
+    this.assignOrbits(null, maxSpread, secondaryStars);
   }
 
   nextOrbit(body, orbitIndex) {

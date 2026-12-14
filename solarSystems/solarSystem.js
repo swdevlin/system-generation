@@ -445,13 +445,28 @@ class SolarSystem {
   }
 
   buildListOfAvailableOrbits() {
-    for (const star of this.stars) star.assignOrbits(this.primaryStar);
+    // WBH 45 - every other star in the system is a secondary and costs the baseline DM-1.
+    for (const star of this.stars)
+      star.assignOrbits(this.primaryStar, null, this.stars.length - 1);
 
     let allOrbits = [];
     for (const star of this.stars) {
       let starOrbits = [...Array(star.occupiedOrbits.length).keys()].map((x) => [star, x]);
+
+      // WBH 45 - keep the slot nearest the HZCO out of the empty-orbit draw, so the
+      // baseline orbit the system was built around still holds a world. Only when there
+      // is a spare slot to empty instead.
+      const hzIndex = star.habitableZoneOrbitIndex;
+      let hzOrbit = null;
+      if (star.emptyOrbits > 0 && hzIndex !== null && starOrbits.length > star.emptyOrbits) {
+        hzOrbit = starOrbits[hzIndex];
+        starOrbits.splice(hzIndex, 1);
+      }
+
       shuffleArray(starOrbits);
       for (let i = 0; i < star.emptyOrbits; i++) starOrbits.pop();
+      if (hzOrbit) starOrbits.push(hzOrbit);
+
       allOrbits = allOrbits.concat(starOrbits);
     }
     shuffleArray(allOrbits);

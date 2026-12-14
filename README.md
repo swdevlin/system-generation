@@ -52,6 +52,14 @@ planet quantity rolls, with band boundaries of its own (see
 `densityIndex` on a hex definition; randomly generated systems take no density
 DM.
 
+Empty orbits are never allocated to the orbit slot nearest the habitable zone
+centre, as long as another slot is available to empty instead. The book places
+empty orbits without saying which slot they take, but it also defines the
+baseline number as "the sequence number of the planetary object closest to the
+HZCO" and builds the system's whole spread from that orbit. Letting the random
+empty orbit consume that slot leaves the habitable zone vacant and makes the
+baseline orbit meaningless, so the slot is held back from the draw.
+
 A Sibling of an M-type star clamps at subtype 9 rather than carrying into a
 cooler type. The book says to carry past subtype 9 into the next cooler type,
 but M is the coolest fusing type, so there is no defined target - carrying on

@@ -100,13 +100,25 @@ const shuffleArray = (array) => {
   }
 };
 
-const computeBaseline = (star) => {
+// WBH 45 - the Baseline Number DMs. secondaryStars is the count of other stars in the
+// system (companions are not secondaries - they carry their own DM-2).
+const computeBaseline = (star, secondaryStars = 0) => {
   let baseline = twoD6();
   let log = `roll: ${baseline}`;
 
   if (star.companion) {
     baseline -= 2;
     log += `, companion -2`;
+  }
+
+  if (isPostStellar(star.stellarType)) {
+    baseline -= 2;
+    log += `, post-stellar ${star.stellarType} -2`;
+  }
+
+  if (secondaryStars > 0) {
+    baseline -= secondaryStars;
+    log += `, ${secondaryStars} secondary star(s) -${secondaryStars}`;
   }
 
   if (['Ia', 'Ib', 'II'].includes(star.stellarClass)) {

@@ -94,3 +94,56 @@ describe('assignTidalLock planet-to-moon eligibility', function () {
     planet.rotation.should.equal(50 * 24);
   });
 });
+
+describe('assignTidalLock tie-break fallthrough', function () {
+  beforeEach(() => {
+    clearCache();
+  });
+
+  it('rolls the star case too when the moon case ties and does not lock (WBH 106)', function () {
+    const moon = {
+      size: 1,
+      orbit: 8, // 8 PD -> planet-to-moon DM+4
+      period: 10,
+      eccentricity: 0,
+      axialTilt: 0,
+      atmosphere: { bar: 0 },
+      rotation: 100,
+      tidalLock: null,
+      tidalLockTarget: null,
+      buildLog: [],
+    };
+
+    const planet = {
+      orbitType: ORBIT_TYPES.TERRESTRIAL,
+      orbit: 2.5, // orbit# between 2 and 3 -> DM+1
+      eccentricity: 0,
+      axialTilt: 0,
+      size: 0,
+      atmosphere: { bar: 1 },
+      mass: 1500, // parent mass >= 1000 -> the moon auto-locks to the planet
+      period: 100,
+      rotation: 50,
+      moons: [moon],
+      tidalLock: null,
+      tidalLockTarget: null,
+      buildLog: [],
+    };
+
+    const star = { mass: 1, age: 3, stellarObjects: [planet] };
+
+    // Moon locks first on an auto-succeed (confirmation 5, not a natural 12).
+    // Planet then has two cases tied at DM-5: planet-to-moon (-10 +1 size +4 orbit) and
+    // planet-to-star (-4 base +1 orbit -1 star mass -1 moon size). The moon case rolls
+    // first (raw 3 -> total -2, no effect), so the star case is rolled as well
+    // (raw 10 -> total 5) and its higher result is the one applied.
+    ROLL_CACHE.push(2, 3, 1, 2, 5, 5);
+
+    assignTidalLock([star]);
+
+    moon.tidalLock.should.equal('1:1');
+    planet.tidalLock.should.equal('day-stretch');
+    planet.rotation.should.equal(50 * 3);
+    planet.tidalLockTarget.should.equal(star);
+  });
+});
