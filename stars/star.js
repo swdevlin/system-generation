@@ -219,10 +219,21 @@ class Star extends OrbitHost {
       return orbits + range[1] - range[0];
     }, 0);
 
-    // if (this.spread * (this.totalObjects + this.emptyOrbits) > 20)
-    if (this.spread * (this.totalObjects + this.emptyOrbits) > possibleOrbits)
-      if (this.orbit === 0) this.spread = possibleOrbits / (this.totalObjects + this.emptyOrbits);
-      else this.spread = possibleOrbits / (this.totalObjects + this.emptyOrbits + 1);
+    // WBH 48 - Maximum Spread. The primary divides its available orbits by its allocated
+    // orbits plus the total number of stars; a secondary divides its own range of orbits
+    // by its allocated orbits plus 1. Allocated orbits include the star's empty orbits,
+    // which WBH 48 adds to its total before the slots are placed. The book triggers this
+    // only when the outermost slot would pass Orbit# 20; comparing against the star's own
+    // available orbits says the same thing for the primary and extends it to a secondary,
+    // whose outermost allowed orbit is lower.
+    const allocatedOrbits = this.totalObjects + this.emptyOrbits;
+    if (this.spread * allocatedOrbits > possibleOrbits) {
+      const divisor =
+        this.orbitType === ORBIT_TYPES.PRIMARY
+          ? allocatedOrbits + secondaryStars + 1
+          : allocatedOrbits + 1;
+      this.spread = possibleOrbits / divisor;
+    }
 
     if (maxSpread !== null && this.spread > maxSpread) this.spread = maxSpread;
 

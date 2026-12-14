@@ -1,12 +1,25 @@
 require('dotenv').config();
-const { twoD6 } = require('../dice');
+
 const Random = require('random-js').Random;
+
+const { twoD6 } = require('../dice');
+const calculateAlbedo = require('../atmosphere/albedo');
+const { AU, ORBIT_TYPES, STELLAR_TYPES } = require('./constants');
+const auToOrbit = require('./auToOrbit');
+const axialTilt = require('./axialTilt');
+const calculateDistance = require('./calculateDistance');
+const determineHydrographics = require('./determineHydrographics');
+const eccentricity = require('./eccentricity');
+const { hillSphere, hillSpherePD } = require('./hillSphere');
+const meanTemperature = require('./meanTemperature');
+const { periapsisTemperature, apoapsisTemperature } = require('./meanTemperature');
+const { orbitPosition, moonOrbitPosition } = require('./orbitPosition');
+const orbitToAU = require('./orbitToAU');
+const travelTime = require('./travelTime');
 
 const r = new Random();
 
 const TYPES_BY_TEMP = ['O', 'B', 'A', 'F', 'G', 'K', 'M', 'D', 'L', 'T', 'Y'];
-
-const AU = 149597870.9;
 
 const SOL_DIAMETER = 1392000;
 const EARTH_DIAMETER = 12756;
@@ -24,8 +37,6 @@ const StarColour = {
   T: 'Deep Dim Red',
   Y: 'Deep Dim Red',
 };
-
-const { ORBIT_TYPES, STELLAR_TYPES } = require('./constants');
 
 const toHex = (v) => {
   switch (v) {
@@ -235,40 +246,39 @@ const isPostStellar = (type) => {
 };
 
 module.exports = {
-  computeBaseline: computeBaseline,
-  deconstructUWP: deconstructUWP,
-  determineDataKey: determineDataKey,
-  hexToInt: hexToInt,
-  isAnomaly: isAnomaly,
-  isBrownDwarf: isBrownDwarf,
-  isHotter: isHotter,
-  isNonBrownDwarfAnomaly: isNonBrownDwarfAnomaly,
-  isPostStellar: isPostStellar,
-  romanNumeral: romanNumeral,
-  sequenceIdentifier: sequenceIdentifier,
-  shuffleArray: shuffleArray,
-  toHex: toHex,
-  TYPES_BY_TEMP: TYPES_BY_TEMP,
-  ORBIT_TYPES: ORBIT_TYPES,
-  STELLAR_TYPES: STELLAR_TYPES,
-  AU: AU,
-  StarColour: StarColour,
-  SOL_DIAMETER: SOL_DIAMETER,
-  EARTH_DIAMETER: EARTH_DIAMETER,
+  AU,
+  EARTH_DIAMETER,
+  ORBIT_TYPES,
+  SOL_DIAMETER,
+  STELLAR_TYPES,
+  StarColour,
+  TYPES_BY_TEMP,
+  apoapsisTemperature,
+  auToOrbit,
+  axialTilt,
+  calculateAlbedo,
+  calculateDistance,
+  computeBaseline,
+  deconstructUWP,
+  determineDataKey,
+  determineHydrographics,
+  eccentricity,
+  hexToInt,
+  hillSphere,
+  hillSpherePD,
+  isAnomaly,
+  isBrownDwarf,
+  isHotter,
+  isNonBrownDwarfAnomaly,
+  isPostStellar,
+  meanTemperature,
+  moonOrbitPosition,
+  orbitPosition,
+  orbitToAU,
+  periapsisTemperature,
+  romanNumeral,
+  sequenceIdentifier,
+  shuffleArray,
+  toHex,
+  travelTime,
 };
-
-module.exports.auToOrbit = require('./auToOrbit');
-module.exports.orbitToAU = require('./orbitToAU');
-module.exports.hillSphere = require('./hillSphere').hillSphere;
-module.exports.hillSpherePD = require('./hillSphere').hillSpherePD;
-module.exports.eccentricity = require('./eccentricity');
-module.exports.determineHydrographics = require('./determineHydrographics');
-module.exports.meanTemperature = require('./meanTemperature');
-module.exports.periapsisTemperature = require('./meanTemperature').periapsisTemperature;
-module.exports.apoapsisTemperature = require('./meanTemperature').apoapsisTemperature;
-module.exports.axialTilt = require('./axialTilt');
-module.exports.calculateAlbedo = require('../atmosphere/albedo');
-module.exports.orbitPosition = require('./orbitPosition').orbitPosition;
-module.exports.moonOrbitPosition = require('./orbitPosition').moonOrbitPosition;
-module.exports.calculateDistance = require('./calculateDistance');
-module.exports.travelTime = require('./travelTime');

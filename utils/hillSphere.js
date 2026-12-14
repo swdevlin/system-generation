@@ -1,4 +1,5 @@
-const { AU, orbitToAU, ORBIT_TYPES } = require('./index');
+const { AU, ORBIT_TYPES } = require('./constants');
+const orbitToAU = require('./orbitToAU');
 
 const hillSphere = (star, planet) => {
   let starMass = star.mass;

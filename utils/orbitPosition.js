@@ -1,7 +1,6 @@
-const { AU } = require('./index');
 const orbitToAU = require('./orbitToAU');
 const { randomFloat } = require('../dice');
-const { ORBIT_TYPES } = require('./constants');
+const { AU, ORBIT_TYPES } = require('./constants');
 
 // obj.orbitPosition (and .orbitPosition3d) is always an ABSOLUTE coordinate
 // in the primary star's frame, not a vector relative to `orbiting` alone.

@@ -1,3 +1,6 @@
+// Mean Earth-Sun distance in km.
+const AU = 149597870.9;
+
 const ORBIT_TYPES = {
   PRIMARY: 0,
   CLOSE: 1,
@@ -23,6 +26,7 @@ const STELLAR_TYPES = {
 };
 
 module.exports = {
+  AU,
   ORBIT_TYPES,
   STELLAR_TYPES,
 };
