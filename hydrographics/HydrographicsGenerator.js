@@ -113,14 +113,15 @@ class HydrographicsGenerator {
       );
     }
 
+    // WBH 102 - a world with no surface liquid has no liquid to name, so only a world with
+    // coverage picks one.
     if (hydrographics.code === 0) {
       hydrographics.dryOut();
     } else {
       hydrographics.distribution ??= this.rollDistribution();
       hydrographics.geography ??= this.rollGeography(hydrographics.code, hydrographics.percentage);
+      hydrographics.liquid = new SurfaceLiquidGenerator().getLiquid(planet);
     }
-
-    hydrographics.liquid = new SurfaceLiquidGenerator().getLiquid(planet);
 
     return hydrographics;
   }

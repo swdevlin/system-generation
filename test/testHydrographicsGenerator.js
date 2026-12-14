@@ -190,6 +190,15 @@ describe('HydrographicsGenerator', function () {
       chai.expect(h.distribution).to.be.null;
     });
 
+    it('names no surface liquid on a world the roll leaves dry', function () {
+      const h = new HydrographicsGenerator().generate(
+        null,
+        makePlanet({ hydrographics: { code: 0, distribution: null } })
+      );
+      h.code.should.equal(0);
+      h.liquid.should.equal('');
+    });
+
     it('keeps a distribution supplied by the caller', function () {
       const supplied = { roll: 3, description: 'Scattered', effect: 'supplied' };
       const h = new HydrographicsGenerator().generate(

@@ -37,12 +37,14 @@ class Hydrographics {
     return hydrographics;
   }
 
-  // The liquid is gone: no coverage, so no bodies to lay out either.
+  // The liquid is gone: no coverage, so no bodies to lay out either, and nothing left to
+  // name. `previousLiquid` is left alone - it is the record of what used to be here.
   dryOut() {
     this.code = 0;
     this.percentage = 0;
     this.distribution = null;
     this.geography = null;
+    this.liquid = '';
     return this;
   }
 }

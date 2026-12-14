@@ -84,7 +84,8 @@ describe('SurfaceLiquidGenerator.reconcile', function () {
     const planet = makePlanet({ meanTemperature: 4000 });
     const hydrographics = liquids.reconcile(planet);
     hydrographics.code.should.equal(0);
-    (hydrographics.liquid === null).should.equal(true);
+    hydrographics.liquid.should.equal('');
+    hydrographics.previousLiquid.should.equal('Water');
   });
 
   it('leaves dry worlds alone', function () {

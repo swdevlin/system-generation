@@ -51,6 +51,14 @@ describe('Hydrographics', function () {
     chai.expect(h.geography).to.be.null;
   });
 
+  it('clears the surface liquid when it dries out', function () {
+    const h = new Hydrographics(7);
+    h.percentage = 70;
+    h.liquid = 'Water';
+    h.dryOut();
+    h.liquid.should.equal('');
+  });
+
   it('adopts a plain object supplied by a caller', function () {
     const h = Hydrographics.from({ code: 7, percentage: 70, liquid: 'Water' });
     h.should.be.an.instanceOf(Hydrographics);
@@ -177,5 +185,19 @@ describe('HydrographicsGenerator objects', function () {
     h.percentage.should.equal(0);
     chai.expect(h.distribution).to.be.null;
     chai.expect(h.geography).to.be.null;
+  });
+
+  it('names no surface liquid once the world has boiled dry', function () {
+    const planet = makePlanet({ meanTemperature: 4000 });
+    planet.hydrographics = Hydrographics.from({
+      code: 7,
+      percentage: 70,
+      liquid: 'Water',
+      distribution: SurfaceDistribution.forRoll(5),
+      geography: Hydrographics.OCEAN,
+    });
+    const h = new SurfaceLiquidGenerator().reconcile(planet);
+    h.liquid.should.equal('');
+    h.previousLiquid.should.equal('Water');
   });
 });
