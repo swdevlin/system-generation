@@ -158,9 +158,9 @@ const addSignificantBodies = (star, belt) => {
 };
 
 module.exports = {
-  planetoidBeltQuantity: planetoidBeltQuantity,
-  determineBeltComposition: determineBeltComposition,
-  determineBeltBulk: determineBeltBulk,
-  determineBeltResourceRating: determineBeltResourceRating,
-  addSignificantBodies: addSignificantBodies,
+  planetoidBeltQuantity,
+  determineBeltComposition,
+  determineBeltBulk,
+  determineBeltResourceRating,
+  addSignificantBodies,
 };

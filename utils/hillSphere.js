@@ -18,6 +18,6 @@ const hillSpherePD = (star, planet) => {
 };
 
 module.exports = {
-  hillSphere: hillSphere,
-  hillSpherePD: hillSpherePD,
+  hillSphere,
+  hillSpherePD,
 };

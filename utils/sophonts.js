@@ -14,6 +14,6 @@ const extinctSophont = (star, planet) => {
 };
 
 module.exports = {
-  nativeSophont: nativeSophont,
-  extinctSophont: extinctSophont,
+  nativeSophont,
+  extinctSophont,
 };

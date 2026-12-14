@@ -149,7 +149,7 @@ const determineStarClassification = ({
 };
 
 module.exports = {
-  determineStarClassification: determineStarClassification,
-  primaryStarClassification: primaryStarClassification,
-  multiStarClassification: multiStarClassification,
+  determineStarClassification,
+  primaryStarClassification,
+  multiStarClassification,
 };

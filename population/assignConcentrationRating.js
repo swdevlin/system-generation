@@ -58,6 +58,6 @@ const assignConcentrationRating = (star, planet) => {
 };
 
 module.exports = {
-  assignConcentrationRating: assignConcentrationRating,
-  concentrationRatingDMs: concentrationRatingDMs,
+  assignConcentrationRating,
+  concentrationRatingDMs,
 };

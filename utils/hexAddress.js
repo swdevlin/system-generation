@@ -19,5 +19,5 @@ const sectorSolarSystemToUniversal = (sector, solarSystem) => {
 
 module.exports = {
   toUniversalAddress: sectorSolarSystemToUniversal,
-  sectorHexToUniversal: sectorHexToUniversal
+  sectorHexToUniversal
 }

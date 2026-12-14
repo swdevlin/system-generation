@@ -118,8 +118,8 @@ const determineTaint = (atmosphere) => {
 }
 
 module.exports = {
-  Taint: Taint,
-  determineTaint: determineTaint,
-  TaintSeverity: TaintSeverity,
-  TaintPersistence: TaintPersistence,
+  Taint,
+  determineTaint,
+  TaintSeverity,
+  TaintPersistence,
 };

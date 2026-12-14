@@ -17,6 +17,6 @@ const starColour = (star) => {
 }
 
 module.exports = {
-  starColour: starColour,
-  StarColours: StarColours
+  starColour,
+  StarColours
 };
