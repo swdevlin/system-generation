@@ -3,7 +3,6 @@ const {
   ORBIT_TYPES,
   computeBaseline,
   SOL_DIAMETER,
-  orbitToAU,
   auToOrbit,
   StarColour,
   STELLAR_TYPES,
@@ -17,9 +16,9 @@ const starMass = require('./starMass');
 const starDiameter = require('./starDiameter');
 const starTemperature = require('./starTemperature');
 const computeBaselineOrbitNumber = require('./computeBaselineOrbitNumber');
-const StellarObject = require('../stellarObject');
+const OrbitHost = require('./OrbitHost');
 
-class Star extends StellarObject {
+class Star extends OrbitHost {
   // Luminosity classes the book treats as giants and supergiants. Class IV subgiants are
   // deliberately excluded - both WBH rules that use this set name Ia, Ib, II and III only.
   static GIANT_CLASSES = ['Ia', 'Ib', 'II', 'III'];
@@ -131,24 +130,6 @@ class Star extends StellarObject {
     return !this.isGiant;
   }
 
-  // WBH 30 - the stars a body at `orbit` actually circles: this star, its companion, and
-  // any stars already placed inside that orbit along with their own companions. This is
-  // the 'orbits around' column of the book's star period table, and the same set the
-  // eccentricity DM for "each star an object directly orbits beyond the first" counts.
-  interiorStars(orbit) {
-    const stars = [this];
-    if (this.companion) stars.push(this.companion);
-
-    for (const body of this.stellarObjects) {
-      if (body.orbitType >= ORBIT_TYPES.GAS_GIANT) continue;
-      if (body.orbit >= orbit) continue;
-      stars.push(body);
-      if (body.companion) stars.push(body.companion);
-    }
-
-    return stars;
-  }
-
   // WBH 39 - the Minimum Allowable Orbit# table, with no companion adjustment applied.
   // Use this when attaching a companion, as minimumAllowableOrbit reads this.companion.
   get tableMinimumAllowableOrbit() {
@@ -168,20 +149,6 @@ class Star extends StellarObject {
     const blocked = 0.5 + this.companion.eccentricity;
     if (mao > 0.2) return blocked + mao;
     else return blocked;
-  }
-
-  // WBH 30 - Period (years) = sqrt(AU^3 / (M + m)), where M is the combined mass of every
-  // star inside the orbit and m the mass of the orbiting body itself. Planets and belts
-  // carry their mass in Earth masses rather than solar, so only a star contributes m.
-  addStellarObject(item) {
-    let mass = this.interiorStars(item.orbit).reduce((total, star) => total + star.mass, 0);
-    if (item.orbitType < ORBIT_TYPES.GAS_GIANT) mass += item.mass;
-
-    let i = 0;
-    while (i < this.stellarObjects.length && this.stellarObjects[i].orbit < item.orbit) i++;
-    this.stellarObjects.splice(i, 0, item);
-
-    item.period = Math.sqrt(orbitToAU(item.orbit) ** 3 / mass) * 365.25;
   }
 
   get luminosity() {

@@ -259,7 +259,6 @@ module.exports = {
 
 module.exports.auToOrbit = require('./auToOrbit');
 module.exports.orbitToAU = require('./orbitToAU');
-module.exports.calculatePeriod = require('./calculatePeriod');
 module.exports.hillSphere = require('./hillSphere').hillSphere;
 module.exports.hillSpherePD = require('./hillSphere').hillSpherePD;
 module.exports.eccentricity = require('./eccentricity');

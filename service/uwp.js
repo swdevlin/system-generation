@@ -4,8 +4,9 @@ const express = require('express');
 const router = express.Router();
 
 const { twoD6 } = require('../dice');
-const { ORBIT_TYPES, orbitToAU } = require('../utils');
+const { ORBIT_TYPES } = require('../utils');
 
+const PostedStar = require('../stars/PostedStar');
 const TerrestrialPlanet = require('../terrestrialPlanet/terrestrialPlanet');
 const assignPhysicalCharacteristics = require('../terrestrialPlanet/assignPhysicalCharacteristics');
 const terrestrialComposition = require('../terrestrialPlanet/terrestrialComposition');
@@ -53,47 +54,15 @@ function validateRequest(req, res, next) {
       return res.status(400).json({ error: `star.${field} must be a number` });
   }
 
+  // WBH 30 - a companion's mass counts toward M, so it is only usable with a mass.
+  if (star.companion !== undefined && star.companion !== null) {
+    if (typeof star.companion !== 'object' || Array.isArray(star.companion))
+      return res.status(400).json({ error: 'star.companion must be an object' });
+    if (typeof star.companion.mass !== 'number')
+      return res.status(400).json({ error: 'star.companion.mass must be a number' });
+  }
+
   next();
-}
-
-function buildStarProxy(star) {
-  return {
-    hzco: star.hzco,
-    age: star.age,
-    mass: star.mass,
-    spread: star.spread,
-    availableOrbits: star.availableOrbits ?? [[0, 20]],
-    hasFarCompanion: star.hasFarCompanion ?? false,
-    stellarObjects: [],
-
-    addStellarObject(item) {
-      let i = 0;
-      let mass = this.mass;
-      while (i < this.stellarObjects.length && this.stellarObjects[i].orbit < item.orbit) {
-        if (this.stellarObjects[i].orbitType < ORBIT_TYPES.GAS_GIANT)
-          mass += this.stellarObjects[i].mass;
-        i++;
-      }
-      this.stellarObjects.splice(i, 0, item);
-      item.period = Math.sqrt(orbitToAU(item.orbit) ** 3 / mass) * 365.25;
-    },
-
-    orbitAdjacentToUnavailabilityZone(orbit) {
-      for (let i = 0; i < this.availableOrbits.length; i++) {
-        const [min, max] = this.availableOrbits[i];
-        if (i === 0 && Math.abs(orbit - max) <= this.spread) return true;
-        if (i > 0 && (Math.abs(orbit - min) <= this.spread || Math.abs(orbit - max) <= this.spread))
-          return true;
-      }
-      return false;
-    },
-
-    orbitAdjacentToOuterMostUnavailability(orbit) {
-      if (!this.hasFarCompanion || !this.availableOrbits.length) return false;
-      const [, outerMax] = this.availableOrbits[this.availableOrbits.length - 1];
-      return Math.abs(orbit - outerMax) <= this.spread;
-    },
-  };
 }
 
 function processTerrestrialPlanet(starProxy, uwp, orbit) {
@@ -181,7 +150,7 @@ function processPlanetoidBelt(starProxy, uwp, orbit) {
 router.post('/', validateRequest, (req, res) => {
   const { uwp, orbit, star } = req.body;
   const isBelt = uwp[1] === '0';
-  const starProxy = buildStarProxy(star);
+  const starProxy = new PostedStar(star);
   const body = isBelt
     ? processPlanetoidBelt(starProxy, uwp, orbit)
     : processTerrestrialPlanet(starProxy, uwp, orbit);

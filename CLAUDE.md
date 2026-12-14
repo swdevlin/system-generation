@@ -72,6 +72,9 @@ in turn:
 ### Key Classes
 - `SolarSystem` - Orchestrates all bodies, orbit assignment, moon distribution
 - `Star` / `StellarClassification` - Stellar object generation
+- `OrbitHost` - base class of anything bodies orbit; owns `addStellarObject` and the one
+  copy of the WBH 30 period formula. `PostedStar` extends it for routes handed a star as
+  plain JSON (`POST /uwp`), so those get the same periods a generated system does
 - `TerrestrialPlanet` - Worlds with atmosphere, population, tech level
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
 - `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector`,

@@ -1,5 +1,5 @@
 const { d6, twoD6 } = require('../dice');
-const { ORBIT_TYPES, calculatePeriod, isBrownDwarf, STELLAR_TYPES } = require('../utils');
+const { ORBIT_TYPES, isBrownDwarf, STELLAR_TYPES } = require('../utils');
 const { multiStarClassification } = require('./determineStarClassification');
 const { starEccentricity } = require('./starEccentricity');
 const Star = require('./star');
@@ -94,7 +94,10 @@ class CompanionStarGenerator {
     });
 
     star.companion = companion;
-    companion.period = calculatePeriod(companion, star);
+
+    // WBH 30 - M is the parent alone and m the companion, which OrbitHost.orbitedMass
+    // applies to a COMPANION orbit type.
+    companion.period = star.orbitalPeriod(companion);
 
     return companion;
   }

@@ -2,7 +2,7 @@
 
 const chai = require('chai');
 const { clearCache, ROLL_CACHE } = require('../dice');
-const { ORBIT_TYPES, STELLAR_TYPES } = require('../utils');
+const { ORBIT_TYPES, STELLAR_TYPES, orbitToAU } = require('../utils');
 const CompanionStarGenerator = require('../stars/CompanionStarGenerator');
 const { multiStarClassification } = require('../stars/determineStarClassification');
 const Star = require('../stars/star');
@@ -163,6 +163,22 @@ describe('CompanionStarGenerator', function () {
       companion.isCompanion.should.equal(true);
       companion.orbit.should.be.within(0.05, 0.65);
       companion.period.should.be.greaterThan(0);
+    });
+
+    // WBH 30 - a companion's 'orbits around' column is its parent alone, so M is the
+    // parent's mass and m the companion's. The book's Zed Cb (0.084 AU, 8.892d) works back
+    // to M + m = 1.000, which is Ca's 0.510 plus Cb's 0.49 and nothing else.
+    it('gives the companion the period of its parent plus itself', function () {
+      const star = new Star(
+        { stellarClass: 'V', stellarType: 'G', subtype: 0 },
+        ORBIT_TYPES.PRIMARY
+      );
+      const companion = new CompanionStarGenerator({ unusualChance: 0 }).generate(star);
+
+      const expected =
+        Math.sqrt(orbitToAU(companion.orbit) ** 3 / (star.mass + companion.mass)) * 365.25;
+
+      companion.period.should.be.closeTo(expected, 1e-9);
     });
 
     // The giant rule reads the parent's MAO, which minimumAllowableOrbit would itself have
