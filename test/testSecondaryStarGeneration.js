@@ -229,9 +229,12 @@ describe('secondary star generation', function () {
       starEccentricity({ starsOrbited: 2, orbit: 6, systemAge: 0.5 }).should.be.within(0.1, 0.35);
     });
 
-    it('adds DM+1 below Orbit# 1.0 when the system is older than 1 Gyr', function () {
-      rollOf7();
-      starEccentricity({ starsOrbited: 1, orbit: 0.5, systemAge: 2 }).should.be.within(0.1, 0.35);
+    // WBH 27 - this DM is a minus. A 2D of 4 puts the DM+2 baseline on the bottom edge of
+    // the 0.005-0.03 band, so the -1 shows as a drop into the band below.
+    it('subtracts 1 below Orbit# 1.0 when the system is older than 1 Gyr', function () {
+      clearCache();
+      ROLL_CACHE.push(2, 2);
+      starEccentricity({ starsOrbited: 1, orbit: 0.5, systemAge: 2 }).should.be.within(0.0, 0.005);
     });
 
     it('leaves a young system alone below Orbit# 1.0', function () {

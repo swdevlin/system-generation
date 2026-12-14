@@ -2,6 +2,7 @@ const { threeD6, d6, twoD6 } = require('../dice');
 const { ORBIT_TYPES } = require('../utils');
 const { moonOrbitParameters, createMoon } = require('./createMoon');
 const applyMoonRemoval = require('./applyMoonRemoval');
+const moonQuantityDM = require('./moonQuantityDM');
 const RingGenerator = require('../rings/RingGenerator');
 
 const assignMoons = (star) => {
@@ -9,12 +10,11 @@ const assignMoons = (star) => {
     if (stellarObject.orbitType < ORBIT_TYPES.GAS_GIANT) {
       assignMoons(stellarObject);
     } else if (!stellarObject.moonsFromDefinition) {
-      let dm = 0;
-      if (stellarObject.orbit < 1) dm += 1;
-      if (star.orbitAdjacentToUnavailabilityZone(stellarObject.orbit)) dm += 1;
-      if (star.orbitAdjacentToOuterMostUnavailability(stellarObject.orbit)) dm += 1;
+      // WBH 55 - at most one DM applies, however many conditions the orbit meets.
+      const dm = moonQuantityDM(star, stellarObject);
       let moons = -1;
       if (stellarObject.orbitType === ORBIT_TYPES.GAS_GIANT) {
+        // WBH 55 - GS is 3D-7, GM and GL are 4D-6, less one per dice.
         moons =
           stellarObject.code === 'GS' ? threeD6() - 7 - 3 * dm : threeD6() + d6() - 6 - 4 * dm;
         if (stellarObject.isMainWorldHost) moons = Math.max(moons, 1);

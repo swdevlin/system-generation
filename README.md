@@ -30,6 +30,28 @@ companion's presence is more sensibly governed by the star it orbits. This also
 matches the book's own typing rules, where a companion's direct parent is
 explicitly treated as "the primary".
 
+The gas giant existence check uses the handbook's alternative 1D method, with a
+gas giant present on a 2+, rather than the default 2D check that makes them
+absent on 10+. The book offers both and asks the Referee to pick one and stick
+with it.
+
+The gas giant sizing DM for a System Spread below 0.1 is read from the spread of
+the star the gas giant actually orbits, not from a single system-wide figure.
+The two are the same for the primary; for a secondary the book defaults its
+spread to the system value but allows it to be recalculated, so the orbited
+star's own spread is the closer reading.
+
+The System Density Index is not a World Builder's Handbook rule at all. It comes
+from Book 3 - Referee Handbook (pages 8 and 20-21), where it is rolled as 3D-3
+plus 1D-1 per natural 6, and is then a discretionary budget the Referee spends
+across separate 1D presence checks in that book's *quick* system generation -
+an alternative to full generation, not a modifier to it. This project adapts it
+into a flat DM on the handbook's gas giant, planetoid belt and terrestrial
+planet quantity rolls, with band boundaries of its own (see
+`utils/densityIndexDM.js`). It applies only when a caller supplies
+`densityIndex` on a hex definition; randomly generated systems take no density
+DM.
+
 A Sibling of an M-type star clamps at subtype 9 rather than carrying into a
 cooler type. The book says to carry past subtype 9 into the next cooler type,
 but M is the coolest fusing type, so there is no defined target - carrying on

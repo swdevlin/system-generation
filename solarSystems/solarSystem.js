@@ -10,9 +10,10 @@ const {
   STELLAR_TYPES,
   AU,
   isBrownDwarf,
-  EARTH_DIAMETER,
 } = require('../utils');
-const { threeD6, twoD6, d6, d10, randomInt } = require('../dice');
+const bodyEccentricity = require('../utils/bodyEccentricity');
+const starsOrbited = require('../utils/starsOrbited');
+const { twoD6, d6, d10, randomInt } = require('../dice');
 const {
   PlanetoidBelt,
   determineBeltComposition,
@@ -49,6 +50,7 @@ const calcRotation = require('../utils/calcRotation');
 const ClimateGenerator = require('../climate/ClimateGenerator');
 
 const { GasGiant } = require('../gasGiants/gasGiant');
+const { GasGiantGenerator } = require('../gasGiants/GasGiantGenerator');
 const { orbitPosition, recalculateSystemOrbitPositions } = require('../utils/orbitPosition');
 
 const Random = require('random-js').Random;
@@ -164,9 +166,16 @@ class SolarSystem {
     return s.join(', ');
   }
 
+  // WBH 20 - "In most cases, the Primary star determines the system's age."
+  get systemAge() {
+    return this.primaryStar ? this.primaryStar.age : undefined;
+  }
+
+  // Every star in the system, companions included. Feeds the WBH 37 body-quantity DMs,
+  // which count companions towards the system's star total.
   get starCount() {
     let count = 0;
-    for (const star in this.stars) {
+    for (const star of this.stars) {
       count++;
       if (star.companion) count++;
     }
@@ -264,31 +273,28 @@ class SolarSystem {
     const p = new TerrestrialPlanet(size, orbit, uwp);
     p.setOrbit(star, orbit);
 
-    assignPhysicalCharacteristics(star, p);
+    assignPhysicalCharacteristics(star, p, this.systemAge);
     star.addStellarObject(p);
     return p;
   }
 
+  // WBH 55 - the sizing rolls live in GasGiantGenerator; this method places the result.
   addGasGiant({ star, orbitIndex, size }) {
-    if (!size) {
-      let roll = r.integer(1, 6);
-      if (star.spread < 0.1) roll -= 1;
-      if (this.primaryStar.stellarType === 'M' && this.primaryStar.stellarClass === 'V') roll -= 1;
-      else if (this.primaryStar.stellarClass === 'VI') roll -= 1;
-      else if (['L', 'T', 'Y'].includes(this.primaryStar.stellarType)) roll -= 1;
-      if (roll <= 2) size = 'GS';
-      else if (roll <= 5) size = 'GM';
-      else size = 'GL';
-    }
-    let gg;
-    if (size === 'GS')
-      gg = new GasGiant(size, EARTH_DIAMETER * (r.die(3) + r.die(3)), r.integer(2, 7) * 5);
-    else if (size === 'GM')
-      gg = new GasGiant(size, EARTH_DIAMETER * (d6() + 6), 20 * (threeD6() - 1));
-    else gg = new GasGiant(size, EARTH_DIAMETER * (twoD6() + 6), r.die(3) * 50 * (threeD6() + 4));
-    if (gg.mass >= 3000) gg.mass = 4000 - 200 * (twoD6() - 2);
-    gg.setOrbit(star, star.occupiedOrbits[orbitIndex]);
-    gg.eccentricity = eccentricity(0);
+    const gg = new GasGiantGenerator().generate({
+      size,
+      primaryStar: this.primaryStar,
+      spread: star.spread,
+    });
+
+    const orbit = star.occupiedOrbits[orbitIndex];
+    gg.setOrbit(star, orbit);
+    // WBH 27 - read the interior stars before the gas giant joins them, so it is not
+    // counted among the stars it orbits.
+    gg.eccentricity = bodyEccentricity({
+      starsOrbited: starsOrbited(star, orbit),
+      orbit,
+      systemAge: this.systemAge,
+    });
     gg.axialTilt = axialTilt();
     star.addStellarObject(gg);
     return gg;
@@ -298,12 +304,18 @@ class SolarSystem {
     const mainworld = this.mainFromDefinition;
     if (!mainworld) return null;
 
+    if (!orbits.length) return null;
+
     let i = null;
     let lastDiff;
     switch (typeof mainworld.orbit) {
-      case 'number':
-        i = orbits.findIndex((item) => item[1] === mainworld.orbit - 1);
+      case 'number': {
+        // findIndex returns -1 when the requested orbit is not among those available;
+        // normalise that to null so the fallback below picks an orbit that does exist.
+        const found = orbits.findIndex((item) => item[1] === mainworld.orbit - 1);
+        i = found === -1 ? null : found;
         break;
+      }
       case 'string':
         switch (mainworld.orbit.toLowerCase()) {
           case 'hzco':
@@ -390,12 +402,13 @@ class SolarSystem {
             }
             break;
         }
-        if (i === null) i = randomInt(0, orbits.length - 1);
         break;
       case 'undefined':
-        i = randomInt(0, orbits.length - 1);
         break;
     }
+
+    // Nothing above settled on an orbit, so take one at random.
+    if (i === null) i = randomInt(0, orbits.length - 1);
 
     const star = orbits[i][0];
     const orbitIndex = orbits[i][1];

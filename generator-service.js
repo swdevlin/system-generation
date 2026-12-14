@@ -63,6 +63,18 @@ app.use('/culture', cultureRouter);
 app.use('/uwp', uwpRouter);
 app.use('/starport', starportCapacityRouter);
 
-app.listen(port, '0.0.0.0', () => {
+// `exclusive: true` sets SO_EXCLUSIVEADDRUSE on Windows, where a duplicate bind to
+// 0.0.0.0 otherwise succeeds, fires this callback, then silently tears the socket down
+// and exits 0. Without it a second instance looks like it started and then gave up.
+const server = app.listen({ port, host: '0.0.0.0', exclusive: true }, () => {
   logger.info(`Generator Service listening on all interfaces at port ${port}`);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    logger.error(`Port ${port} is already in use - is another instance running?`);
+  } else {
+    logger.error(`Server error: ${err.message}`);
+  }
+  process.exit(1);
 });

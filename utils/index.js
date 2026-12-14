@@ -209,6 +209,19 @@ const isBrownDwarf = (type) => {
   return [STELLAR_TYPES.BrownDwarf, 'L', 'T', 'Y'].includes(type);
 };
 
+// WBH 20 - "post-stellar objects such as white dwarfs, neutron stars or black holes", with
+// pulsars named alongside them on WBH 29. Deliberately narrower than isNonBrownDwarfAnomaly,
+// which also takes in protostars, nebulae, clusters and bare anomalies - none of which are
+// post-stellar, and a protostar is the opposite.
+const isPostStellar = (type) => {
+  return [
+    STELLAR_TYPES.WhiteDwarf,
+    STELLAR_TYPES.Pulsar,
+    STELLAR_TYPES.NeutronStar,
+    STELLAR_TYPES.BlackHole,
+  ].includes(type);
+};
+
 module.exports = {
   computeBaseline: computeBaseline,
   deconstructUWP: deconstructUWP,
@@ -218,6 +231,7 @@ module.exports = {
   isBrownDwarf: isBrownDwarf,
   isHotter: isHotter,
   isNonBrownDwarfAnomaly: isNonBrownDwarfAnomaly,
+  isPostStellar: isPostStellar,
   romanNumeral: romanNumeral,
   sequenceIdentifier: sequenceIdentifier,
   shuffleArray: shuffleArray,

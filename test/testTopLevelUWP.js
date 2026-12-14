@@ -106,6 +106,25 @@ describe('Top-level UWP in build spec', function () {
       sys.mainFromDefinition.orbit.should.equal(3);
       sys.mainWorld.should.exist;
     });
+
+    // A numeric orbit the system does not have left the index at the -1 that findIndex
+    // returns, which then read orbits[-1] and threw.
+    it('falls back to an available orbit when the numeric orbit does not exist', function () {
+      for (let i = 0; i < 25; i++) {
+        const sys = generateStarSystem({ uwp: TERRESTRIAL_UWP, orbit: 99 });
+        sys.mainFromDefinition.orbit.should.equal(99);
+        sys.mainWorld.should.exist;
+      }
+    });
+
+    it('places a main world whatever numeric orbit is asked for', function () {
+      for (let orbit = 1; orbit <= 12; orbit++) {
+        for (let i = 0; i < 10; i++) {
+          const sys = generateStarSystem({ uwp: TERRESTRIAL_UWP, orbit });
+          sys.mainWorld.should.exist;
+        }
+      }
+    });
   });
 
   describe('combined with counts block', function () {

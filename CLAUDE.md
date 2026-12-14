@@ -125,6 +125,10 @@ the caller owns them.
   "systems":  [{ "x": 1, "y": 1, "name": "Zed", "primary": { "type": "G7", "class": "V" } }],
   "required": [{ "x": 4, "y": 7, "name": "Anchor" }],
   "exclude":  [{ "x": 2, "y": 3 }],
+  // A hex definition may also carry "densityIndex" (Book 3's System Density Index), which
+  // DMs the gas giant, planetoid belt and terrestrial planet quantity rolls. It is
+  // hex-level only - randomly generated hexes take no density DM. See
+  // utils/densityIndexDM.js.
 
   "populated": { },            // allegiance seeding, see solarSystems/populated.js
   "governmentTypes": [],       // must not be an empty array - rejected with 400
@@ -140,6 +144,10 @@ the caller owns them.
 A hex definition may pin the stars: `primary`, and under it `companion`, `close`, `near`
 and `far`, each optionally with its own `companion`. Anything not pinned is rolled. See
 `solarSystems/loadStarsFromDefinition.js`.
+
+Gas giants are built by `gasGiants/GasGiantGenerator.js`, which owns the WBH 55 sizing
+table: the 1D size category, then the diameter and mass rolls for that category. Both
+`POST /subsector` and `GET /gas_giant` go through it, so the formulas live in one place.
 
 A pinned star's `type` is the type letter and subtype digit in one string (`"G7"`, `"M0"`),
 with `class` separate; `class: "giant"` rolls a giant class instead of naming one, and
