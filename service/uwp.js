@@ -34,6 +34,7 @@ const { assignCulture } = require('../population/assignCulture');
 const { assignGovernmentDetails } = require('../government/assignGovernmentDetails');
 
 const assignTidalLock = require('../tidalLock/assignTidalLock');
+const SolarDayGenerator = require('../solarDay/SolarDayGenerator');
 const ClimateGenerator = require('../climate/ClimateGenerator');
 const toJSON = require('../utils/toJSON');
 
@@ -129,6 +130,9 @@ function processPlanetoidBelt(starProxy, uwp, orbit) {
   const climateGenerator = new ClimateGenerator();
   for (const obj of starProxy.stellarObjects) {
     if (obj.orbitType !== ORBIT_TYPES.PLANETOID_BELT_OBJECT) continue;
+    // WBH 103 - a significant planetoid is a small body and gets a rotation period of its
+    // own, the same as the generated systems give it (SolarSystem.setRotationPeriod).
+    calcRotation(obj, starProxy.age);
     assignAtmosphere(starProxy, obj);
     obj.meanTemperature = meanTemperature(starProxy, obj);
     obj.hydrographics = determineHydrographics(starProxy, obj);
@@ -154,6 +158,9 @@ router.post('/', validateRequest, (req, res) => {
   const body = isBelt
     ? processPlanetoidBelt(starProxy, uwp, orbit)
     : processTerrestrialPlanet(starProxy, uwp, orbit);
+
+  // WBH 103-104, after everything that can set a rotation has run.
+  new SolarDayGenerator().applyToStar(starProxy);
 
   req.logger.info('Processed UWP', { tenant: req.tenantId, uwp, isBelt });
   res.json(toJSON(body));

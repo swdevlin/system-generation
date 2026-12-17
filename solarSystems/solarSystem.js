@@ -48,6 +48,7 @@ const { assignTradeCodes } = require('../economics/assignTradeCodes');
 const assignTidalLock = require('../tidalLock/assignTidalLock');
 const StellarTidalLockingPolicy = require('../tidalLock/StellarTidalLockingPolicy');
 const calcRotation = require('../utils/calcRotation');
+const SolarDayGenerator = require('../solarDay/SolarDayGenerator');
 const ClimateGenerator = require('../climate/ClimateGenerator');
 
 const { GasGiant } = require('../gasGiants/gasGiant');
@@ -606,14 +607,20 @@ class SolarSystem {
     this._mainWorld = moon;
   }
 
+  // WBH 103, Rotation Period (Day Length). Every body gets one, the significant
+  // planetoids of a belt included - the Basic Rotation Rate table names their case
+  // outright, "for gas giant or small body (Size 0 or S) rotation, multiply by 2
+  // instead". The belt itself is a region rather than a body and has no rotation.
   setRotationPeriod() {
     const starAge = this.stars[0].age;
     for (const star of this.stars)
       for (const stellarObject of star.stellarObjects) {
         if (
-          [ORBIT_TYPES.TERRESTRIAL, ORBIT_TYPES.PLANETOID, ORBIT_TYPES.GAS_GIANT].includes(
-            stellarObject.orbitType
-          )
+          [
+            ORBIT_TYPES.TERRESTRIAL,
+            ORBIT_TYPES.PLANETOID_BELT_OBJECT,
+            ORBIT_TYPES.GAS_GIANT,
+          ].includes(stellarObject.orbitType)
         ) {
           calcRotation(stellarObject, starAge);
           for (const moon of stellarObject.moons ?? []) {
@@ -708,6 +715,14 @@ class SolarSystem {
 
   assignTidalLock(policy = StellarTidalLockingPolicy.unrestricted()) {
     return assignTidalLock(this.stars, policy);
+  }
+
+  // WBH 103-104 - the sunrise-to-sunrise day, derived from the rotation and the period
+  // once both are final. Runs after the tidal lock stage, which is the last pass that can
+  // change a rotation, and before resolveTidalLockTargets, so the lock types it reads are
+  // still the ones the determination wrote.
+  assignSolarDays() {
+    new SolarDayGenerator().applyToSystem(this);
   }
 
   resolveTidalLockTargets() {

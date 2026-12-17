@@ -140,6 +140,36 @@ is remapped to another one: an automatic lock on DM +10 or more would make the
 first impossible, and the second would pile every would-be 1:1 onto the 3:2 row.
 A refused case simply produces no tidal effect.
 
+Solar day is computed as WBH 103-104 has it, with one presentation choice. The
+book derives the sunrise-to-sunrise day from the sidereal rotation and the year:
+
+`Solar Days in a local year = Year(hours) / Sidereal Day(hours) - 1`
+
+`Solar Day (hours) = Year(hours) / Solar Days in a local year`
+
+and treats the sidereal day of a world whose axial tilt exceeds 90 degrees as a
+negative number, so that a world spinning against its orbit gets a shorter solar
+day than its rotation and a world that cannot keep up with its orbit gets a
+negative one - its star rises in the west. This project publishes the absolute
+value in `solarDay`, because the field is read as a length; the book itself only
+ever uses "the absolute value of the solar day" (WBH 113), and the sign is
+recoverable from the axial tilt and the period. A world in a 1:1 lock to its
+star has no solar day at all (WBH 107), reported as `solarDay: null` with
+`solarDayType: "permanent"` rather than as an infinity.
+
+Spin direction is read from the axial tilt, which is the book's own definition:
+"Retrograde rotation is any rotation between 90 and 180 degrees" (WBH 104). The
+`retrograde` flag on a planet (WBH 39) or a moon (WBH 55) marks a backwards
+*orbit*, not a backwards spin, and does not enter the calculation - the handbook
+does the same, computing its Zed Prime example with a positive sidereal day even
+though that moon orbits its gas giant retrograde.
+
+A moon is measured against its parent planet's year, not against its own orbit
+around the planet, which is what the book does for Zed Prime: "since the sun is
+the source of heat, not its gas giant primary, the length of the gas giant's year
+is considered instead". A moon locked 1:1 to its planet therefore has a finite
+solar day - the synodic month - and not a permanent one.
+
 ### Far Future Enterprises license
 
 The Traveller game in all forms is owned by Far Future Enterprises. Copyright 1977 - 2023 Far Future Enterprises.

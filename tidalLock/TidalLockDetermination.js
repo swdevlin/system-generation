@@ -16,7 +16,9 @@ class TidalLockDetermination {
   // WBH 105 - results 9 and 10 turn the rotation retrograde.
   static RETROGRADE_RESULTS = new Set([9, 10]);
 
-  // WBH 105, Tidal Lock Status results 3-6: the existing day length is stretched.
+  // WBH 105, Tidal Lock Status results 3-6: the existing sidereal day is stretched.
+  // The note calls it a rotation period: the sunrise-to-sunrise day is `solarDay`,
+  // derived from it and the orbital period (see solarDay/SolarDayGenerator.js).
   static STRETCH_MULTIPLIERS = { 3: 1.5, 4: 2, 5: 3, 6: 5 };
 
   constructor(body, star, systemAge, policy = StellarTidalLockingPolicy.unrestricted()) {
@@ -347,7 +349,7 @@ class TidalLockDetermination {
       body.rotation *= mult;
       body.tidalLock = 'day-stretch';
       body.tidalLockTarget = targetBody ?? this.star;
-      body.tidalLockNote = `Tidal braking: day length extended to ${mult}× baseline (${body.rotation.toFixed(1)}h)`;
+      body.tidalLockNote = `Tidal braking: sidereal rotation period extended to ${mult}× baseline (${body.rotation.toFixed(1)}h)`;
       log.result = { lockType: 'day-stretch', multiplier: mult, previousRotation: prevRotation, newRotation: body.rotation };
       log.note = body.tidalLockNote;
       return true;
@@ -382,7 +384,7 @@ class TidalLockDetermination {
     }
 
     const direction = retrograde ? 'retrograde' : 'prograde';
-    body.tidalLockNote = `Tidal drag: slow ${direction} rotation, day length ${body.rotation}h${tiltFlipped ? `, axial tilt flipped to ${body.axialTilt.toFixed(1)}°` : ''}`;
+    body.tidalLockNote = `Tidal drag: slow ${direction} rotation, rotation period ${body.rotation}h${tiltFlipped ? `, axial tilt flipped to ${body.axialTilt.toFixed(1)}°` : ''}`;
     log.result = {
       lockType: body.tidalLock,
       diceRoll: roll,
@@ -442,7 +444,7 @@ class TidalLockDetermination {
     }
 
     const targetDesc = target === 'star' ? 'primary star' : target === 'planet' ? 'parent planet' : 'moon';
-    body.tidalLockNote = `3:2 orbital resonance with ${targetDesc}: rotates 3 times per 2 orbits, day length ${body.rotation.toFixed(1)}h${tiltRerolled ? `, axial tilt reduced to ${body.axialTilt.toFixed(1)}°` : ''}`;
+    body.tidalLockNote = `3:2 orbital resonance with ${targetDesc}: rotates 3 times per 2 orbits, rotation period ${body.rotation.toFixed(1)}h${tiltRerolled ? `, axial tilt reduced to ${body.axialTilt.toFixed(1)}°` : ''}`;
     log.result = { lockType: '3:2', newRotation: body.rotation, axialTiltRerolled: tiltRerolled, newAxialTilt: body.axialTilt };
     log.note = body.tidalLockNote;
     return true;

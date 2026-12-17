@@ -75,6 +75,7 @@ const generateStarSystem = (definition, subsector, row, col) => {
   solarSystem.assignAtmospheres();
   new StellarTidalLockingStage(solarSystem, stellarTidalLocking).run();
   solarSystem.assignOrbitSequences();
+  solarSystem.assignSolarDays();
   solarSystem.resolveTidalLockTargets();
 
   if (definition?.allegiance) solarSystem.allegiance = definition.allegiance;

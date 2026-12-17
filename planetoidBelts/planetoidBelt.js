@@ -7,6 +7,7 @@ const Government = require("../government/Government");
 const LawLevel = require("../lawLevel/LawLevel");
 const TechLevel = require("../techLevel/TechLevel");
 const Hydrographics = require("../hydrographics/Hydrographics");
+const SolarDayGenerator = require("../solarDay/SolarDayGenerator");
 
 class PlanetoidBelt extends StellarObject {
   constructor(orbit, uwp) {
@@ -26,6 +27,10 @@ class PlanetoidBelt extends StellarObject {
     this.atmosphere.code = 0;
     this.atmosphere.density = AtmosphereDensities.NONE;
     this.hydrographics = Hydrographics.dry();
+    // WBH 103 - derived from the rotation and the period by SolarDayGenerator, which is
+    // the only writer. A body that never reaches it has no rotation to measure.
+    this.solarDay = null;
+    this.solarDayType = SolarDayGenerator.NO_ROTATION;
     this.population = new Population();
     this.government = new Government();
     this.lawLevel = new LawLevel();

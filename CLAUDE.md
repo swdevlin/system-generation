@@ -65,6 +65,8 @@ in turn:
    - `moons/assignMoons.js` - Moons
    - `atmosphere/assignAtmosphere.js` - Atmospheric composition
    - `climate/`, `hydrographics/`, `tidalLock/` - Surface conditions
+   - `solarDay/SolarDayGenerator.js` - the WBH 103 sunrise-to-sunrise day, derived from
+     the rotation and the period after the tidal lock stage
 3. Assigns social characteristics - `population/`, `government/`, `lawLevel/`,
    `techLevel/`, `economics/`, `starportCapacity/`
    - `utils/` - Habitability, resources, biodiversity calculations
@@ -78,7 +80,7 @@ in turn:
 - `TerrestrialPlanet` - Worlds with atmosphere, population, tech level
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
 - `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector`,
-  `HydrographicsGenerator` - the generator-class
+  `HydrographicsGenerator`, `SolarDayGenerator` - the generator-class
   pattern the System Flexibility section below asks for; follow these when adding one
 
 ### Output
@@ -195,6 +197,40 @@ rolls already made, never rolled again. Nothing the main world selector reads is
 tidal locking, so the world a restricted system picks is the one an unrestricted run would
 pick.
 
+## Solar Day
+
+`rotation` is the sidereal day; `solarDay` is the sunrise-to-sunrise day WBH 103-104
+derives from it and the orbital period. Both are hours. Every terrestrial planet, moon,
+gas giant, planetoid belt and belt object carries `solarDay` and `solarDayType`. Only the
+belt region itself has no rotation to measure - WBH 103's Basic Rotation Rate covers the
+significant planetoids inside it, as a "small body (Size 0 or S)".
+
+| `solarDayType` | `solarDay` | Meaning |
+| --- | --- | --- |
+| `normal` | hours, float | a finite day, full precision, always positive |
+| `permanent` | `null` | WBH 107: a 1:1 lock to the star has no defined solar day |
+| `no-rotation` | `null` | no rotation was computed - the planetoid belt region itself |
+| `no-star` | `null` | a rotation but no orbital period to measure it against |
+
+`solarDay/SolarDayGenerator.js` is the only writer. It is derived output: it rolls no
+dice and changes no rotation, period or tidal lock. `solarSystem.assignSolarDays()` runs
+it over a whole system, after the tidal lock stage - the last pass that can change a
+rotation - and before `resolveTidalLockTargets()`, which replaces the live
+`tidalLockTarget` references with orbit sequence strings. `POST /uwp` calls
+`applyToStar(starProxy)` for the same reason. `POST /orbit_mechanics` writes only orbit
+positions, so it leaves the caller's values alone.
+
+A body is measured against its own orbital period; a moon against its PARENT PLANET's
+period, as the book does for Zed Prime. "The star" is whichever star holds the body in
+`stellarObjects` - the same one the climate and temperature passes use - so a body of a
+secondary is measured against that secondary, and a body of a star with a companion
+against the pair, whose mass is already folded into the period by WBH 30.
+
+Spin direction is taken from the axial tilt exceeding 90 degrees (WBH 104) together with
+the `retrograde` tidal drag result, which flips the tilt past 90 itself. The `retrograde`
+field on a planet or moon is a backwards ORBIT, not a backwards spin, and is deliberately
+not read - the book computes Zed Prime, a retrograde moon, with a positive sidereal day.
+
 ## Environment Variables (.env)
 
 - `ICE_CAP_FREEZE_OFFSET` - Kelvin below the surface liquid's melting point where ice caps
@@ -212,6 +248,9 @@ Changes from World Builder's Handbook (documented in README.md - keep the two in
   because M is the coolest fusing type and the book names no target
 - Starport docking capacity takes two simplifications where the book leaves the result to
   the Referee
+- `solarDay` publishes the absolute value of WBH 104's solar day, which the book lets go
+  negative; a 1:1 stellar lock reports `null` rather than an infinity. See the Solar Day
+  section below
 - The optional `stellarTidalLocking` policy can forbid a 1:1 planet-to-star resonance, and
   when it refuses the winning case the remaining cases are still tried instead of being
   lost with it - a deliberate extension of the WBH 106 highest-DM rule. See the Stellar

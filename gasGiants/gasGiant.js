@@ -2,6 +2,7 @@ const { ORBIT_TYPES, EARTH_DIAMETER, isBrownDwarf, isPostStellar, toHex } = requ
 const StellarObject = require('../stellarObject');
 const { twoD6, d6 } = require('../dice');
 const densityIndexDM = require('../utils/densityIndexDM');
+const SolarDayGenerator = require('../solarDay/SolarDayGenerator');
 
 class GasGiant extends StellarObject {
   constructor(code, diameter, mass, orbit) {
@@ -16,6 +17,10 @@ class GasGiant extends StellarObject {
     this.orbitType = ORBIT_TYPES.GAS_GIANT;
     this.trojanOffset = null;
     this.axialTilt = 0;
+    // WBH 103 - derived from the rotation and the period by SolarDayGenerator, which is
+    // the only writer. A body that never reaches it has no rotation to measure.
+    this.solarDay = null;
+    this.solarDayType = SolarDayGenerator.NO_ROTATION;
   }
 
   // WBH 55 - the diameter as a factor of Terra's diameter, which is what the sizing table

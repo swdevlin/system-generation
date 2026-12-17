@@ -8,6 +8,7 @@ const LawLevel = require("../lawLevel/LawLevel");
 const TechLevel = require("../techLevel/TechLevel");
 const {randomInt} = require("../dice");
 const Hydrographics = require("../hydrographics/Hydrographics");
+const SolarDayGenerator = require("../solarDay/SolarDayGenerator");
 
 const SIZE_STEP = 1600;
 class TerrestrialPlanet extends StellarObject {
@@ -52,6 +53,10 @@ class TerrestrialPlanet extends StellarObject {
     this.techLevel.code = components ? components.techLevel : 0;
     this.tradeCodes = [];
     this.albedo = 0;
+    // WBH 103 - derived from the rotation and the period by SolarDayGenerator, which is
+    // the only writer. A body that never reaches it has no rotation to measure.
+    this.solarDay = null;
+    this.solarDayType = SolarDayGenerator.NO_ROTATION;
   }
 
   get uwp() {
