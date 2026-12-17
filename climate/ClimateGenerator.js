@@ -34,6 +34,17 @@ class ClimateGenerator {
     planet.iceCaps = this.iceCapGenerator.generate(star, planet, temperature);
   }
 
+  // Recomputes only the parts of the climate that read the axial tilt. Mean temperature,
+  // albedo, greenhouse and the surface liquid do not, so a body whose tilt was changed
+  // after apply() ran - by a tidal lock committed late - needs nothing else redone, and
+  // this consumes no dice.
+  refreshLatitudes(star, planet) {
+    if (!planet.latitudeTemperatures) return;
+    const temperature = new LatitudeTemperature(star, planet);
+    planet.latitudeTemperatures = temperature.table();
+    planet.iceCaps = this.iceCapGenerator.generate(star, planet, temperature);
+  }
+
   // page 114 step 8: Near and Far AU from eccentricity
   applyPeriapsisApoapsis(star, planet) {
     const temperature = new LatitudeTemperature(star, planet);

@@ -46,6 +46,7 @@ const { applyPopulationDetails } = require('../population/applyPopulationDetails
 const systemDensity = require('../utils/systemDensity');
 const { assignTradeCodes } = require('../economics/assignTradeCodes');
 const assignTidalLock = require('../tidalLock/assignTidalLock');
+const StellarTidalLockingPolicy = require('../tidalLock/StellarTidalLockingPolicy');
 const calcRotation = require('../utils/calcRotation');
 const ClimateGenerator = require('../climate/ClimateGenerator');
 
@@ -80,6 +81,13 @@ class SolarSystem {
     this._mainWorldHostGG = null;
     this.sophontCheck = 'standard';
     this.limitedMainWorldEccentricity = false;
+    this.stellarTidalLocking = StellarTidalLockingPolicy.UNRESTRICTED;
+  }
+
+  // True when the caller pinned the main world, so it is known before any body is rolled
+  // for tidal locking rather than chosen from the finished bodies.
+  hasExplicitMainWorld() {
+    return this._mainWorld !== null;
   }
 
   get x() {
@@ -698,8 +706,8 @@ class SolarSystem {
     this.bases = determineBases(this.mainWorld.starPort);
   }
 
-  assignTidalLock() {
-    assignTidalLock(this.stars);
+  assignTidalLock(policy = StellarTidalLockingPolicy.unrestricted()) {
+    return assignTidalLock(this.stars, policy);
   }
 
   resolveTidalLockTargets() {

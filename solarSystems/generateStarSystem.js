@@ -6,6 +6,8 @@ const { planetoidBeltQuantity } = require('../planetoidBelts');
 const terrestrialPlanetQuantity = require('../terrestrialPlanet/terrestrialPlanetQuantity');
 const SolarSystem = require('./solarSystem');
 const Populated = require('./populated');
+const StellarTidalLockingPolicy = require('../tidalLock/StellarTidalLockingPolicy');
+const StellarTidalLockingStage = require('./StellarTidalLockingStage');
 
 const generateStarSystem = (definition, subsector, row, col) => {
   const sector = { unusualChance: subsector?.unusualChance || 0 };
@@ -45,6 +47,8 @@ const generateStarSystem = (definition, subsector, row, col) => {
   solarSystem.governmentTypes = definition?.governmentTypes ?? subsector?.governmentTypes;
   solarSystem.limitedMainWorldEccentricity =
     definition?.limitedMainWorldEccentricity ?? subsector?.limitedMainWorldEccentricity ?? false;
+  const stellarTidalLocking = StellarTidalLockingPolicy.fromRequest(definition, subsector);
+  solarSystem.stellarTidalLocking = stellarTidalLocking.mode;
   solarSystem.assignSurveyIndex(si);
 
   solarSystem.determineAvailableOrbits();
@@ -69,11 +73,7 @@ const generateStarSystem = (definition, subsector, row, col) => {
   solarSystem.resolveMainWorldMoon();
   solarSystem.setRotationPeriod();
   solarSystem.assignAtmospheres();
-  solarSystem.assignTidalLock();
-  solarSystem.assignClimate();
-  solarSystem.assignBiomass();
-  solarSystem.assignResourceRatings();
-  solarSystem.assignHabitabilityRatings();
+  new StellarTidalLockingStage(solarSystem, stellarTidalLocking).run();
   solarSystem.assignOrbitSequences();
   solarSystem.resolveTidalLockTargets();
 

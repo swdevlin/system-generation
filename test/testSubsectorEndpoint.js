@@ -76,8 +76,8 @@ describe('POST /subsector', function () {
 });
 
 // Logic-level tests for subsector behaviours.
-// These test the routing/filtering logic via generateStarSystem directly,
-// bypassing the toJSON serialization that crashes in the Mocha context.
+// These test the routing/filtering logic via generateStarSystem directly, without going
+// through the route.
 describe('Subsector logic', function () {
   this.timeout(10000);
 
@@ -175,5 +175,120 @@ describe('Subsector logic', function () {
         SUBSECTOR_TYPES[type].chance.should.equal(expectedChance);
       });
     });
+  });
+});
+
+describe('POST /subsector stellarTidalLocking validation', function () {
+  this.timeout(10000);
+
+  const INVALID = ['Disabled', 'excludemainworld', '', 'off', null, true, false, 0, 7, {}, []];
+
+  it('accepts every documented value at the root', function () {
+    const modes = [
+      'unrestricted',
+      'excludeMainWorld',
+      'excludeMainWorldAndOuterWorlds',
+      'disabled',
+    ];
+    return Promise.all(
+      modes.map((stellarTidalLocking) =>
+        post({ type: 'EMPTY', stellarTidalLocking }).then((res) => res.should.have.status(200))
+      )
+    );
+  });
+
+  it('accepts the property being absent', function () {
+    return post({ type: 'EMPTY' }).then((res) => res.should.have.status(200));
+  });
+
+  it('rejects an invalid root value, including explicit null and booleans', function () {
+    return Promise.all(
+      INVALID.map((stellarTidalLocking) =>
+        post({ type: 'EMPTY', stellarTidalLocking }).then((res) => {
+          res.should.have.status(400);
+          res.body.should.have.property('error');
+          res.body.error.should.contain('stellarTidalLocking');
+        })
+      )
+    );
+  });
+
+  it('rejects an invalid value on a systems entry and names it', function () {
+    return post({
+      type: 'EMPTY',
+      systems: [{ x: 1, y: 1, name: 'Zed', stellarTidalLocking: 'nope' }],
+    }).then((res) => {
+      res.should.have.status(400);
+      res.body.error.should.contain('systems[0].stellarTidalLocking');
+    });
+  });
+
+  it('rejects an invalid value on a required entry and names it', function () {
+    return post({
+      type: 'EMPTY',
+      required: [
+        { x: 1, y: 1, name: 'Zed' },
+        { x: 4, y: 7, name: 'Anchor', stellarTidalLocking: null },
+      ],
+    }).then((res) => {
+      res.should.have.status(400);
+      res.body.error.should.contain('required[1].stellarTidalLocking');
+    });
+  });
+
+  it('rejects before generating anything', function () {
+    return post({ type: 'DENSE', stellarTidalLocking: 'nope' }).then((res) => {
+      res.should.have.status(400);
+      res.body.should.not.be.an('array');
+    });
+  });
+
+  it('lets a systems entry override the subsector value over HTTP', function () {
+    return post({
+      type: 'EMPTY',
+      stellarTidalLocking: 'disabled',
+      systems: [{ x: 1, y: 1, name: 'Zed', stellarTidalLocking: 'unrestricted' }],
+    }).then((res) => {
+      res.should.have.status(200);
+      res.body.should.be.an('array').with.length(1);
+      res.body[0].stellarTidalLocking.should.equal('unrestricted');
+    });
+  });
+
+  it('passes the root value down to a hex that does not override it, over HTTP', function () {
+    return post({
+      type: 'EMPTY',
+      stellarTidalLocking: 'excludeMainWorld',
+      systems: [{ x: 2, y: 3, name: 'Inherited' }],
+    }).then((res) => {
+      res.should.have.status(200);
+      res.body[0].stellarTidalLocking.should.equal('excludeMainWorld');
+    });
+  });
+
+  it('lets a systems entry override the subsector value', function () {
+    const subsector = {
+      type: 'EMPTY',
+      stellarTidalLocking: 'disabled',
+      systems: [{ x: 1, y: 1, name: 'Zed', stellarTidalLocking: 'unrestricted' }],
+    };
+    const sys = generateStarSystem(subsector.systems[0], subsector, 1, 1);
+    sys.stellarTidalLocking.should.equal('unrestricted');
+  });
+
+  it('passes the subsector value down to a hex that does not override it', function () {
+    const subsector = {
+      type: 'EMPTY',
+      stellarTidalLocking: 'excludeMainWorld',
+      systems: [{ x: 2, y: 3, name: 'Inherited' }],
+    };
+    const sys = generateStarSystem(subsector.systems[0], subsector, 3, 2);
+    sys.stellarTidalLocking.should.equal('excludeMainWorld');
+  });
+
+  it('gives a randomly generated hex the subsector value', function () {
+    const subsector = { type: 'EMPTY', defaultSI: 3, stellarTidalLocking: 'disabled' };
+    const sys = generateStarSystem(null, subsector, 4, 4);
+    sys.stellarTidalLocking.should.equal('disabled');
   });
 });

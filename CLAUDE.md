@@ -136,6 +136,8 @@ the caller owns them.
 
   "populated": { },            // allegiance seeding, see solarSystems/populated.js
   "governmentTypes": [],       // must not be an empty array - rejected with 400
+  "stellarTidalLocking": "unrestricted",  // unrestricted (default) / excludeMainWorld /
+                                          // excludeMainWorldAndOuterWorlds / disabled
   "realisticStarDistribution": false,
   "sophontCheck": "standard",
   "maxNativeSophontTechLevel": 15,
@@ -158,6 +160,41 @@ with `class` separate; `class: "giant"` rolls a giant class instead of naming on
 defaults to `V`. Anomalies take a bare code as the whole `type` and no class or subtype:
 `D`, `BD`, `BH`, `PSR`, `NS`, `SC`, `AN`, `NB`, `PS`. See `stars/predefinedClassification.js`.
 
+## Stellar Tidal Locking
+
+`stellarTidalLocking` is an optional referee option that forbids a world falling into a
+1:1 resonance with the star it orbits. It is accepted at the root of `POST /subsector`, on
+each entry of its `systems` and `required` lists, and on both the definition and the
+optional `subsector` context of `POST /star_system`. `POST /uwp` does not take it and stays
+unrestricted.
+
+| Value | Behaviour |
+| --- | --- |
+| `unrestricted` | standard WBH behaviour; the default |
+| `excludeMainWorld` | the main world cannot lock 1:1 to its star |
+| `excludeMainWorldAndOuterWorlds` | no 1:1 stellar lock at or beyond the main world's stellar orbit, within its orbital family |
+| `disabled` | no 1:1 stellar lock anywhere in the system |
+
+Individual system value over subsector value over `unrestricted`. Omission inherits; an
+explicit `unrestricted` overrides a restrictive parent. The spelling is exact camelCase -
+anything else, including explicit `null` and booleans, is rejected with `400` before
+anything is generated. Nothing is derived from star type, survey index, UWP or trade codes.
+
+Only the planet-to-star 1:1 resonance is restricted. 3:2 resonance, day stretch, slow
+prograde and retrograde rotation, moon-to-planet locks and planet-to-moon locks are
+untouched, as are planetoid belts, which the tidal rules already skip. See README.md for
+the two deviations from WBH this introduces.
+
+The code lives in `tidalLock/StellarTidalLockingPolicy.js` (the modes, the precedence and
+the main world boundary), `tidalLock/TidalLockPass.js` and
+`solarSystems/StellarTidalLockingStage.js` (which runs the tidal, climate, biomass,
+resource and habitability passes together). The exclude* modes need the main world, which
+is only chosen after the habitability and resource ratings exist, so a system that has not
+pinned one holds its stellar 1:1 results back until the stage can judge them - with the
+rolls already made, never rolled again. Nothing the main world selector reads is touched by
+tidal locking, so the world a restricted system picks is the one an unrestricted run would
+pick.
+
 ## Environment Variables (.env)
 
 - `ICE_CAP_FREEZE_OFFSET` - Kelvin below the surface liquid's melting point where ice caps
@@ -175,6 +212,10 @@ Changes from World Builder's Handbook (documented in README.md - keep the two in
   because M is the coolest fusing type and the book names no target
 - Starport docking capacity takes two simplifications where the book leaves the result to
   the Referee
+- The optional `stellarTidalLocking` policy can forbid a 1:1 planet-to-star resonance, and
+  when it refuses the winning case the remaining cases are still tried instead of being
+  lost with it - a deliberate extension of the WBH 106 highest-DM rule. See the Stellar
+  Tidal Locking section above.
 
 Comments in the rule code cite the handbook page they implement (`// WBH 27`). Keep that
 up when touching generators - it is how a rule gets checked against the book later.

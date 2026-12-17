@@ -1,5 +1,6 @@
 const { twoD6, d6 } = require('../dice');
 const eccentricity = require('../utils/eccentricity');
+const StellarTidalLockingPolicy = require('./StellarTidalLockingPolicy');
 
 class TidalLockDetermination {
   // WBH 106 - a case whose DMs reach these bounds skips the roll entirely.
@@ -18,10 +19,18 @@ class TidalLockDetermination {
   // WBH 105, Tidal Lock Status results 3-6: the existing day length is stretched.
   static STRETCH_MULTIPLIERS = { 3: 1.5, 4: 2, 5: 3, 6: 5 };
 
-  constructor(body, star, systemAge) {
+  constructor(body, star, systemAge, policy = StellarTidalLockingPolicy.unrestricted()) {
     this.body = body;
     this.star = star;
     this.systemAge = systemAge;
+    this.policy = policy;
+    // Set when a stellar 1:1 result has been rolled but the policy cannot yet judge it,
+    // because the main world it keys off has not been selected. See resolveDeferred.
+    this.deferred = null;
+  }
+
+  get isDeferred() {
+    return this.deferred !== null;
   }
 
   numericSize() {
@@ -142,24 +151,107 @@ class TidalLockDetermination {
   // On a tie the caller orders the cases (moons first, closest first, then the star); each
   // is rolled in turn until a lock condition comes up, and the highest adjusted roll of
   // those made is the one that takes effect.
+  //
+  // Deviation from the book, for the stellarTidalLocking referee option only: a refused
+  // stellar 1:1 result must not take the other cases down with it. Any tied case already
+  // rolled is tried next in rank order, and only if the whole tier is refused is the next
+  // DM tier down rolled. An unrestricted system never leaves its first tier, so its rolls
+  // and their order are exactly the book's.
   applyCases(orderedCases) {
-    const rolls = [];
+    const tiers = TidalLockDetermination.dmTiers(orderedCases);
+    for (let i = 0; i < tiers.length; i++) {
+      const outcome = this.applyTier(tiers[i]);
+      if (outcome === 'deferred') {
+        this.deferred.tiers = tiers;
+        this.deferred.tierIndex = i;
+        return;
+      }
+      if (outcome !== 'refused') return;
+    }
+  }
+
+  // The cases grouped by total DM, highest tier first, keeping the caller's order within
+  // each tier.
+  static dmTiers(orderedCases) {
+    const byDM = new Map();
     for (const caseResult of orderedCases) {
+      if (!byDM.has(caseResult.totalDM)) byDM.set(caseResult.totalDM, []);
+      byDM.get(caseResult.totalDM).push(caseResult);
+    }
+    return [...byDM.keys()].sort((a, b) => b - a).map((dm) => byDM.get(dm));
+  }
+
+  // Returns 'applied' when a result took effect, 'none' when every case auto-failed,
+  // 'refused' when the policy forbade every result this tier produced, and 'deferred'
+  // when judging the winning result has to wait for the main world.
+  applyTier(tier) {
+    const rolls = [];
+    for (const caseResult of tier) {
       const roll = this.rollCase(caseResult);
       if (!roll) continue;
       rolls.push(roll);
       if (TidalLockDetermination.isLockResult(roll)) break;
     }
-    if (rolls.length === 0) return;
+    if (rolls.length === 0) return 'none';
 
-    const best = rolls.reduce((a, b) =>
-      TidalLockDetermination.rollRank(b) > TidalLockDetermination.rollRank(a) ? b : a
-    );
+    const ranked = [...rolls].sort((a, b) => {
+      const rankA = TidalLockDetermination.rollRank(a);
+      const rankB = TidalLockDetermination.rollRank(b);
+      if (rankA === rankB) return 0;
+      return rankB > rankA ? 1 : -1;
+    });
+
+    return this.commitFrom(rolls, ranked, 0);
+  }
+
+  // Tries the rolls already made, best first, from `startIndex` on.
+  commitFrom(rolls, ranked, startIndex) {
+    for (let i = startIndex; i < ranked.length; i++) {
+      const outcome = this.applyRoll(ranked[i]);
+
+      if (outcome === 'deferred') {
+        this.deferred.rolls = rolls;
+        this.deferred.ranked = ranked;
+        this.deferred.rollIndex = i;
+        return 'deferred';
+      }
+
+      if (!outcome) continue;
+
+      TidalLockDetermination.markUnapplied(rolls, ranked[i]);
+      return 'applied';
+    }
+
+    return 'refused';
+  }
+
+  static markUnapplied(rolls, applied) {
     for (const roll of rolls)
-      if (roll !== best)
+      if (roll !== applied && roll.log.note === null)
         roll.log.note = 'Rolled but not applied: a tied case produced the higher adjusted roll';
+  }
 
-    this.applyRoll(best);
+  // Completes a determination held back by an unresolved policy, without rolling the Tidal
+  // Lock Status table again: the held 1:1 result is either committed or refused, and a
+  // refusal resumes the fallback through the cases already rolled and the tiers below.
+  // True when a result took effect, so the caller can refresh anything derived from it.
+  resolveDeferred(policy) {
+    if (!this.deferred) return false;
+
+    const held = this.deferred;
+    this.deferred = null;
+    this.policy = policy;
+
+    if (this.apply1to1Lock(held.target, held.targetBody, held.log) === true) {
+      TidalLockDetermination.markUnapplied(held.rolls, held.ranked[held.rollIndex]);
+      return true;
+    }
+
+    let outcome = this.commitFrom(held.rolls, held.ranked, held.rollIndex + 1);
+    for (let i = held.tierIndex + 1; outcome === 'refused' && i < held.tiers.length; i++)
+      outcome = this.applyTier(held.tiers[i]);
+
+    return outcome === 'applied';
   }
 
   static rollRank(roll) {
@@ -203,10 +295,12 @@ class TidalLockDetermination {
     return { caseResult, log, auto: false, total };
   }
 
+  // True when a result took effect, false when the stellarTidalLocking policy refused it,
+  // and 'deferred' when the policy cannot judge it yet.
   applyRoll(roll) {
     const { target, targetBody } = roll.caseResult;
-    if (roll.auto) this.resolveOneToOneWithConfirmation(target, targetBody, roll.log);
-    else this.applyRollResult(roll.total, target, targetBody, roll.log);
+    if (roll.auto) return this.resolveOneToOneWithConfirmation(target, targetBody, roll.log);
+    return this.applyRollResult(roll.total, target, targetBody, roll.log);
   }
 
   buildInputs(target, targetBody) {
@@ -244,7 +338,7 @@ class TidalLockDetermination {
     if (total <= 2) {
       log.result = { lockType: 'none' };
       log.note = 'No tidal effect';
-      return;
+      return true;
     }
 
     if (total <= 6) {
@@ -256,22 +350,16 @@ class TidalLockDetermination {
       body.tidalLockNote = `Tidal braking: day length extended to ${mult}× baseline (${body.rotation.toFixed(1)}h)`;
       log.result = { lockType: 'day-stretch', multiplier: mult, previousRotation: prevRotation, newRotation: body.rotation };
       log.note = body.tidalLockNote;
-      return;
+      return true;
     }
 
-    if (total <= 10) {
-      this.applySlowRotation(total, targetBody, log);
-      return;
-    }
+    if (total <= 10) return this.applySlowRotation(total, targetBody, log);
 
-    if (total === 11) {
-      this.apply3to2Lock(target, targetBody, log);
-      return;
-    }
+    if (total === 11) return this.apply3to2Lock(target, targetBody, log);
 
     // 12+
-    if (allowConfirmation) this.resolveOneToOneWithConfirmation(target, targetBody, log);
-    else this.apply1to1Lock(target, targetBody, log);
+    if (allowConfirmation) return this.resolveOneToOneWithConfirmation(target, targetBody, log);
+    return this.apply1to1Lock(target, targetBody, log);
   }
 
   // WBH 105, results 7-10: a slow prograde or retrograde rotation of 1D x multiplier days.
@@ -303,6 +391,7 @@ class TidalLockDetermination {
       newAxialTilt: body.axialTilt,
     };
     log.note = body.tidalLockNote;
+    return true;
   }
 
   // WBH 105 - a 1:1 lock may have been broken by an impact or a close passage: on a
@@ -312,21 +401,20 @@ class TidalLockDetermination {
     const naturalTwelve = confirmationRoll === 12;
     log.lockConfirmation = { roll: confirmationRoll, naturalTwelve };
 
-    if (!naturalTwelve) {
-      this.apply1to1Lock(target, targetBody, log);
-      return;
-    }
+    if (!naturalTwelve) return this.apply1to1Lock(target, targetBody, log);
 
     const freeRerollTotal = twoD6();
     log.lockConfirmation.freeReroll = freeRerollTotal;
-    this.applyRollResult(freeRerollTotal, target, targetBody, log, false);
+    const applied = this.applyRollResult(freeRerollTotal, target, targetBody, log, false);
 
     // WBH 105 - for a moon locked to a planet only, a resultant day length longer than
     // the moon's orbital period leaves it in a 1:1 lock after all.
     if (target === 'planet' && this.dayLongerThanOrbit()) {
       log.lockConfirmation.retainedByPeriod = true;
-      this.apply1to1Lock(target, targetBody, log);
+      return this.apply1to1Lock(target, targetBody, log);
     }
+
+    return applied;
   }
 
   dayLongerThanOrbit() {
@@ -357,10 +445,32 @@ class TidalLockDetermination {
     body.tidalLockNote = `3:2 orbital resonance with ${targetDesc}: rotates 3 times per 2 orbits, day length ${body.rotation.toFixed(1)}h${tiltRerolled ? `, axial tilt reduced to ${body.axialTilt.toFixed(1)}°` : ''}`;
     log.result = { lockType: '3:2', newRotation: body.rotation, axialTiltRerolled: tiltRerolled, newAxialTilt: body.axialTilt };
     log.note = body.tidalLockNote;
+    return true;
   }
 
   apply1to1Lock(target, targetBody, log) {
     const body = this.body;
+
+    // The stellarTidalLocking referee option. Checked before anything is written and
+    // before the axial tilt and eccentricity rerolls, so a refused lock leaves the body
+    // exactly as the rest of generation left it and consumes none of their dice.
+    if (target === 'star' && !this.policy.resolved) {
+      this.deferred = { target, targetBody, log };
+      return 'deferred';
+    }
+
+    if (target === 'star' && !this.policy.allowsStellarLock(body, this.star)) {
+      log.result = {
+        lockType: 'none',
+        suppressed: true,
+        suppressedLockType: '1:1',
+        target: 'star',
+        policy: this.policy.mode,
+      };
+      log.note = `1:1 lock to the star suppressed by stellarTidalLocking=${this.policy.mode}; baseline rotation retained`;
+      return false;
+    }
+
     const periodDays = this.lockPeriodDays(target, targetBody);
     body.rotation = periodDays * 24;
     body.siderealDay = body.rotation;
@@ -404,6 +514,7 @@ class TidalLockDetermination {
       newEccentricity: body.eccentricity,
     };
     log.note = body.tidalLockNote;
+    return true;
   }
 
   logAxialTiltFlip(prevTilt, newTilt) {

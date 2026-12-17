@@ -5,6 +5,7 @@ const toJSON = require('../utils/toJSON');
 const generateStarSystem = require('../solarSystems/generateStarSystem');
 const Populated = require('../solarSystems/populated');
 const { hasEmptyGovernmentTypes } = require('./validateGovernmentTypes');
+const { stellarTidalLockingErrorIn } = require('./validateStellarTidalLocking');
 
 const r = new Random();
 
@@ -54,6 +55,15 @@ router.post('/', (req, res) => {
     if (hasEmptyGovernmentTypes(s)) {
       return res.status(400).json({ error: 'governmentTypes must not be an empty array' });
     }
+  }
+
+  // Validated up front, root and every explicit hex, so nothing is generated on bad input.
+  const stellarTidalLockingError = stellarTidalLockingErrorIn(subsector, {
+    systems: subsector.systems,
+    required: subsector.required,
+  });
+  if (stellarTidalLockingError) {
+    return res.status(400).json({ error: stellarTidalLockingError });
   }
 
   const systems = [];

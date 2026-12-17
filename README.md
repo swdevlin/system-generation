@@ -106,6 +106,40 @@ the Referee or gives no numeric formula:
   (`starships`/`spacecraft`/`smallCraft`/`none`) rather than a tonnage
   figure, since the book doesn't give a build-capacity formula.
 
+Synchronous rotation relative to a star is a referee option. WBH 105-107 lets any
+world fall into a 1:1 resonance with the star it orbits, which turns it into a
+twilight zone world. The optional `stellarTidalLocking` property can forbid that
+one outcome, so that imported world data predating the detailed tidal locking
+rules is not rewritten into something its author never intended. Four values:
+
+| Value | Behaviour |
+| --- | --- |
+| `unrestricted` | the book's behaviour, and the default |
+| `excludeMainWorld` | the main world cannot lock 1:1 to its star |
+| `excludeMainWorldAndOuterWorlds` | no 1:1 stellar lock at or beyond the main world's stellar orbit, within its orbital family |
+| `disabled` | no 1:1 stellar lock anywhere in the system |
+
+Only the planet-to-star 1:1 resonance is affected. The 3:2 resonance, day
+stretching, slow prograde and retrograde rotation, moon-to-planet locks,
+planet-to-moon locks and surface tidal effects are all left exactly as the book
+has them. A refused lock applies none of its consequences: no synchronous
+rotation, no sidereal day, no axial tilt reduction, no eccentricity reroll and no
+twilight zone, and the body keeps the rotation the rest of generation gave it.
+The suppression is recorded in the body's build log.
+
+Refusing a result forces one further deviation from WBH 106, which says that only
+the case with the highest DM is rolled. When the policy refuses the result that
+case produced, the other cases are not lost with it: any tied case already rolled
+is tried next in rank order, and if every result that tier produced is refused,
+the next DM tier down is rolled. Without this, forbidding a lock would silently
+forbid the lunar lock that would otherwise have competed with it. An unrestricted
+system never leaves its first tier, so it rolls exactly what the book asks for.
+
+The table is never rerolled to dodge a forbidden result, and no forbidden result
+is remapped to another one: an automatic lock on DM +10 or more would make the
+first impossible, and the second would pile every would-be 1:1 onto the 3:2 row.
+A refused case simply produces no tidal effect.
+
 ### Far Future Enterprises license
 
 The Traveller game in all forms is owned by Far Future Enterprises. Copyright 1977 - 2023 Far Future Enterprises.

@@ -3,6 +3,7 @@
 const chai = require('chai');
 const assignTidalLock = require('../tidalLock/assignTidalLock');
 const { ORBIT_TYPES } = require('../utils');
+const StellarTidalLockingPolicy = require('../tidalLock/StellarTidalLockingPolicy');
 const { clearCache, ROLL_CACHE } = require('../dice');
 
 chai.should();
@@ -145,5 +146,190 @@ describe('assignTidalLock tie-break fallthrough', function () {
     planet.tidalLock.should.equal('day-stretch');
     planet.rotation.should.equal(50 * 3);
     planet.tidalLockTarget.should.equal(star);
+  });
+});
+
+describe('assignTidalLock stellar tidal locking policy', function () {
+  const makeWorld = (orbit, overrides = {}) =>
+    Object.assign(
+      {
+        orbitType: ORBIT_TYPES.TERRESTRIAL,
+        orbit,
+        eccentricity: 0,
+        axialTilt: 0,
+        size: 0,
+        atmosphere: { bar: 0 },
+        period: 100,
+        rotation: 40,
+        moons: [],
+        tidalLock: null,
+        tidalLockTarget: null,
+        buildLog: [],
+      },
+      overrides
+    );
+
+  // Two worlds inside orbit 1, where the planet-to-star DM is large enough to reach a
+  // rolled 1:1. inner: -4 base +9 orbit -1 star mass = +4. main: -4 +8 -1 = +3.
+  const makeSystem = () => {
+    const inner = makeWorld(0.5);
+    const main = makeWorld(0.6);
+    const star = { mass: 1, age: 3, stellarObjects: [inner, main] };
+    return { inner, main, star, system: { stars: [star], mainWorld: main } };
+  };
+
+  // inner: raw 8 (+4 = 12) then confirmation 5; main: raw 9 (+3 = 12) then confirmation 5.
+  const LOCK_BOTH = [4, 4, 2, 3, 4, 5, 2, 3];
+
+  beforeEach(() => {
+    clearCache();
+  });
+
+  it('locks both worlds when unrestricted', function () {
+    const { inner, main, star } = makeSystem();
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    assignTidalLock([star]);
+
+    inner.tidalLock.should.equal('1:1');
+    main.tidalLock.should.equal('1:1');
+    main.twilightZone.should.equal(true);
+  });
+
+  it('suppresses the main world and spares the inward world under excludeMainWorldAndOuterWorlds', function () {
+    const { inner, main, star, system } = makeSystem();
+    const policy = new StellarTidalLockingPolicy(
+      StellarTidalLockingPolicy.EXCLUDE_MAIN_WORLD_AND_OUTER_WORLDS
+    );
+    policy.resolveBoundary(system);
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    assignTidalLock([star], policy);
+
+    inner.tidalLock.should.equal('1:1');
+    inner.twilightZone.should.equal(true);
+
+    (main.tidalLock === null).should.equal(true);
+    (main.tidalLockTarget === null).should.equal(true);
+    (main.twilightZone === undefined).should.equal(true);
+    (main.siderealDay === undefined).should.equal(true);
+    main.rotation.should.equal(40);
+  });
+
+  it('suppresses both worlds when disabled', function () {
+    const { inner, main, star } = makeSystem();
+    const policy = new StellarTidalLockingPolicy(StellarTidalLockingPolicy.DISABLED);
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    assignTidalLock([star], policy);
+
+    (inner.tidalLock === null).should.equal(true);
+    (main.tidalLock === null).should.equal(true);
+    inner.rotation.should.equal(40);
+    main.rotation.should.equal(40);
+  });
+
+  it('skips planetoid belts, which are not eligible for tidal locking', function () {
+    const belt = makeWorld(0.5, { orbitType: ORBIT_TYPES.PLANETOID_BELT });
+    const star = { mass: 1, age: 3, stellarObjects: [belt] };
+    const policy = new StellarTidalLockingPolicy(StellarTidalLockingPolicy.DISABLED);
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    assignTidalLock([star], policy);
+
+    belt.buildLog.length.should.equal(0);
+    ROLL_CACHE.length.should.equal(LOCK_BOTH.length);
+  });
+});
+
+describe('assignTidalLock deferred stellar locks', function () {
+  const makeWorld = (orbit) => ({
+    orbitType: ORBIT_TYPES.TERRESTRIAL,
+    orbit,
+    eccentricity: 0,
+    axialTilt: 0,
+    size: 0,
+    atmosphere: { bar: 0 },
+    period: 100,
+    rotation: 40,
+    moons: [],
+    tidalLock: null,
+    tidalLockTarget: null,
+    buildLog: [],
+  });
+
+  const makeSystem = () => {
+    const inner = makeWorld(0.5);
+    const main = makeWorld(0.6);
+    const star = { mass: 1, age: 3, stellarObjects: [inner, main] };
+    return { inner, main, star, system: { stars: [star], mainWorld: main } };
+  };
+
+  const LOCK_BOTH = [4, 4, 2, 3, 4, 5, 2, 3];
+
+  beforeEach(() => {
+    clearCache();
+  });
+
+  it('holds every stellar 1:1 result back while the main world is still unknown', function () {
+    const { inner, main, star } = makeSystem();
+    const policy = new StellarTidalLockingPolicy(StellarTidalLockingPolicy.EXCLUDE_MAIN_WORLD);
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    const pass = assignTidalLock([star], policy);
+
+    pass.hasDeferred.should.equal(true);
+    (inner.tidalLock === null).should.equal(true);
+    (main.tidalLock === null).should.equal(true);
+    inner.rotation.should.equal(40);
+    main.rotation.should.equal(40);
+    ROLL_CACHE.length.should.equal(0);
+  });
+
+  it('commits the permitted lock and refuses the protected one when the pass is finalized', function () {
+    const { inner, main, star, system } = makeSystem();
+    const policy = new StellarTidalLockingPolicy(StellarTidalLockingPolicy.EXCLUDE_MAIN_WORLD);
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    const pass = assignTidalLock([star], policy);
+    policy.resolveBoundary(system);
+    const changed = pass.finalize(policy);
+
+    inner.tidalLock.should.equal('1:1');
+    inner.rotation.should.equal(100 * 24);
+    inner.twilightZone.should.equal(true);
+
+    (main.tidalLock === null).should.equal(true);
+    main.rotation.should.equal(40);
+
+    changed.map((entry) => entry.body).should.deep.equal([inner]);
+    pass.hasDeferred.should.equal(false);
+    // Finalizing consumes no further dice: the rolls were already made.
+    ROLL_CACHE.length.should.equal(0);
+  });
+
+  it('writes the final outcome into the log entry the roll created, not a second one', function () {
+    const { main, star, system } = makeSystem();
+    const policy = new StellarTidalLockingPolicy(StellarTidalLockingPolicy.EXCLUDE_MAIN_WORLD);
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    const pass = assignTidalLock([star], policy);
+    policy.resolveBoundary(system);
+    pass.finalize(policy);
+
+    const entries = main.buildLog.filter((e) => e['Tidal Lock Determination']);
+    entries.length.should.equal(1);
+    entries[0]['Tidal Lock Determination'].result.suppressed.should.equal(true);
+    entries[0]['Tidal Lock Determination'].result.policy.should.equal('excludeMainWorld');
+  });
+
+  it('defers nothing and reports no pending work for an unrestricted system', function () {
+    const { star } = makeSystem();
+    ROLL_CACHE.push(...LOCK_BOTH);
+
+    const pass = assignTidalLock([star]);
+
+    pass.hasDeferred.should.equal(false);
+    pass.finalize(StellarTidalLockingPolicy.unrestricted()).should.deep.equal([]);
   });
 });

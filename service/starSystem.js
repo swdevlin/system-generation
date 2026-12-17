@@ -3,12 +3,20 @@ const router = express.Router();
 const toJSON = require("../utils/toJSON");
 const generateStarSystem = require("../solarSystems/generateStarSystem");
 const { hasEmptyGovernmentTypes } = require('./validateGovernmentTypes');
+const { stellarTidalLockingError } = require('./validateStellarTidalLocking');
 
 router.post('/', (req, res) => {
     const { subsector, ...definition } = req.body;
 
     if (hasEmptyGovernmentTypes(definition) || hasEmptyGovernmentTypes(subsector)) {
         return res.status(400).json({ error: 'governmentTypes must not be an empty array' });
+    }
+
+    const tidalLockingError =
+        stellarTidalLockingError(definition, 'body') ||
+        stellarTidalLockingError(subsector, 'subsector');
+    if (tidalLockingError) {
+        return res.status(400).json({ error: tidalLockingError });
     }
 
     const starSystem = generateStarSystem(definition, subsector);
