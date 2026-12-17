@@ -106,13 +106,45 @@ None. The service is stateless and holds nothing between requests.
 | `/star_system` | POST | `{ subsector, ...definition }` - one hex |
 | `/subsector` | POST | a subsector definition (see below) |
 | `/orbit_mechanics` | POST | `{ primaryStar }` - recomputes orbital positions in place |
-| `/uwp` | POST | `{ uwp, orbit, star }` - expands a UWP string into a full world |
+| `/uwp` | POST | `{ uwp, orbit, star, system?, populationDigit? }` - expands a UWP string into a full world |
 | `/social_characteristics` | POST | `{ system, population, government, lawLevel, techLevel, mainWorldCriteria, allowCaptiveGovernment, starport }` |
 | `/culture` | POST | `{ planet }` - needs `planet.population` and `planet.government` |
 | `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial }` |
 
 Routers validate up front and return `400` with `{ error }` on bad input. Follow that
 pattern for new routes rather than letting a domain exception escape.
+
+## POST /uwp
+
+Expands one UWP string into a full world against a star the caller already holds. A
+populated world (`population.code > 0`) goes through the same
+`population/applyPopulationDetails.js` pass a generated system does - census, concentration
+rating, urbanisation, major cities, culture, government details, economics, starport
+capacity, law details and tech level details - so the body comes back complete. An
+unpopulated world gets its physical data and trade codes and nothing social, exactly as
+`SolarSystem.assignPopulationDetails` skips it.
+
+```jsonc
+{
+  "uwp": "B874879-A",
+  "orbit": 1.5,
+  "star": { "hzco": 1.5, "age": 4.5, "mass": 0.93, "spread": 0.3 },
+
+  // Optional. WBH 186 counts the whole system's gas giants and planetoid belts toward a
+  // TL8+ world's resource factor, and two or more bases toward its importance, and none of
+  // that is derivable from one body. Omitted fields count as none - a caller that knows
+  // its system should send them. See solarSystems/PostedSystem.js.
+  "system": { "gasGiants": 2, "planetoidBelts": 1, "bases": ["N", "S"] },
+
+  // Optional, 1-9. The leading digit of censusPopulation, for a caller re-expanding a
+  // world it already has a head count for. Rolled when absent.
+  "populationDigit": 7
+}
+```
+
+`system.gasGiants` and `system.planetoidBelts` must be non-negative integers and
+`system.bases` an array, or the route returns `400`. `POST /uwp` still takes no
+`stellarTidalLocking` and stays unrestricted.
 
 ## Subsector Definition Format
 
