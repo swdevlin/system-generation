@@ -24,6 +24,7 @@ describe('TechLevelGenerator.techLevelDMs', function () {
     planet.hydrographics.code = 6;
     planet.population.code = 6;
     planet.government.code =6;
+    planet.starPort = 'D'; // the DM is 0; a new planet holds a placeholder X
   });
 
   it('size less than 2 is +2', function () {

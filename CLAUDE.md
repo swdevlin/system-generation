@@ -80,12 +80,18 @@ in turn:
 - `TerrestrialPlanet` - Worlds with atmosphere, population, tech level
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
 - `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector`,
-  `HydrographicsGenerator`, `SolarDayGenerator` - the generator-class
-  pattern the System Flexibility section below asks for; follow these when adding one
+  `HydrographicsGenerator`, `SolarDayGenerator`, `CultureGenerator`,
+  `EconomicsGenerator`, `StarportGenerator` - the generator-class pattern the System
+  Flexibility section below asks for; follow these when adding one
 
 ### Output
 JSON response bodies only, serialised through `utils/toJSON.js`. The service writes nothing
 to disk except the Winston logs in `logs/`.
+
+References between bodies are serialised as orbit sequence strings, never as a copy of the
+body: `tidalLockTarget` on any body, and `belt` on a planetoid belt object, are resolved at
+the end of `generateStarSystem`. `POST /uwp` assigns no orbit sequences; it nests the objects
+in the belt's `significantBodies` and leaves their `belt` as `null`.
 
 `SolarSystem` still carries `systemMap()` (an SVG schematic) and `travelGrid()` (an HTML
 table), but no route returns them; the calls that wrote them to disk are commented out in
@@ -108,8 +114,8 @@ None. The service is stateless and holds nothing between requests.
 | `/orbit_mechanics` | POST | `{ primaryStar }` - recomputes orbital positions in place |
 | `/uwp` | POST | `{ uwp, orbit, star, system?, populationDigit? }` - expands a UWP string into a full world |
 | `/social_characteristics` | POST | `{ system, population, government, lawLevel, techLevel, mainWorldCriteria, allowCaptiveGovernment, starport }` |
-| `/culture` | POST | `{ planet }` - needs `planet.population` and `planet.government` |
-| `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial }` |
+| `/culture` | POST | `{ planet }` - re-rolls culture and government details (see below) |
+| `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial, worldTradeNumber? }` |
 
 Routers validate up front and return `400` with `{ error }` on bad input. Follow that
 pattern for new routes rather than letting a domain exception escape.
@@ -142,9 +148,87 @@ unpopulated world gets its physical data and trade codes and nothing social, exa
 }
 ```
 
+For a planetoid belt UWP, `system.planetoidBelts` is still the count for the whole system:
+the belt being expanded is taken off it when the resource factor is worked out.
+
 `system.gasGiants` and `system.planetoidBelts` must be non-negative integers and
 `system.bases` an array, or the route returns `400`. `POST /uwp` still takes no
 `stellarTidalLocking` and stays unrestricted.
+
+## Economics
+
+`economics/EconomicsGenerator.js` owns WBH 186-193 and is the only writer of
+`planet.economics`. It starts from the world's `resourceRating` and reads the culture traits
+and the census, so it runs after all three. `SolarSystem.assignPopulationDetails` takes the
+main world first because WBH 193 caps every other world's importance at the main world's.
+
+`POST /social_characteristics` reads the optional `gasGiants`, `planetoidBelts` and `bases`
+of its posted `system` under the same rules as `POST /uwp`: absent counts as none, a bad
+value is a `400`.
+
+`tariffs` is `{ regime, rate }`. A `foreign_polity` or `class_goods` tariff also has
+`rateRegime`, the row its second roll landed on. `rate` is `null` for `free_trade` and for
+`varying`, which the book rolls per trade good. The economic profile string is left for the
+client to build.
+
+## Starports
+
+`starPort` is the field every world carries and the only one domain code may read.
+`POST /social_characteristics` also writes a lowercase `starport` copy for API clients.
+
+`starport/StarportGenerator.js` rolls the class and the bases (WBH 193-194);
+`starportCapacity/StarportCapacityGenerator.js` works out `starportCapacity` (WBH 197-199),
+after economics. A main world's starport is rolled before its tech level, which takes a DM
+from it. A native population is the other way round, so its tech level is computed with
+`starportPending` to keep the placeholder class X of a new planet out of the DMs.
+
+Bases are codes on the system: `N` naval, `S` scout, `M` military, and from a caller only `C`
+corsair and `W` waystation. `generateStarSystem` rolls them for every populated main world
+unless the definition gives `bases`.
+
+In `starportCapacity`, `trafficImportance` is the importance adjusted for traffic, the figure
+the book's starport profile ends with, and `expectedWeeklyTraffic` is the ships per week it
+gives. `internalBayCapacity` is the highport's and `downportBayCapacity` the downport's.
+
+## Tech Level Limits
+
+`populated.minTechLevel` / `maxTechLevel` and the `techLevel` of `/social_characteristics` go
+to `TechLevelGenerator.computeTechLevel`. With neither or only one, the tech level is the
+book's 1D + DMs (WBH 172) held to that limit, and to 16 when there is no maximum. With both,
+the roll is stretched over the whole band and the DMs no longer decide where it falls. So an
+unset limit has to stay `null`: filling in a default range cancels every DM. The environment
+minimum wins over any maximum.
+
+## Native and Settler Populations
+
+A world built from a UWP has settlers, even when a native sophont also arose there. A
+population this service generates on a world with a native sophont is the natives.
+`TechLevelGenerator.isNativePopulation` is the one test for it; do not read `nativeSophont`
+for this, because that only says a species evolved there.
+
+Natives are adapted to their homeworld (WBH 148): no survival minimum on any tech level, no
+tech level DMs for size, atmosphere or hydrographics, and no environment DM to the population
+concentration rating. Their population is 2D3+4 (WBH 147) where settlers roll 2D-2;
+`population/PopulationGenerator.js` owns both.
+
+## POST /culture
+
+Re-rolls the eight WBH 181-184 cultural traits of a world the caller already holds, and
+returns the whole `planet`. It needs `population.code`, `government.code`, `lawLevel.code`,
+`techLevel.code`, `starPort` and, for a populated world, `population.concentrationRating`.
+`starport` is accepted as an alias of `starPort`; sending both with different values is a
+`400`, as is an unknown class.
+
+Two effects a caller has to know about:
+- It also **re-rolls the government details** - `government.centralisation`, `authority` and
+  `structure` are overwritten. This is deliberate.
+- It does **not** recompute economics. `economics.efficiency` (progressiveness,
+  expansionism) and `economics.tariffs` (xenophilia) read culture, so values the caller
+  already holds still reflect the old traits.
+
+A world with `population.code` 0 gets 0 for every trait (WBH 181) and its government is left
+alone. The traits are plain numbers; the `DXUS-CPEM` profile string is left for the client to
+build. The rules live in `population/CultureGenerator.js`.
 
 ## Subsector Definition Format
 
@@ -272,14 +356,15 @@ not read - the book computes Zed Prime, a retrograde moon, with a positive sider
 ## Algorithm Notes
 
 Changes from World Builder's Handbook (documented in README.md - keep the two in step):
-- Belt orbit calculation modified to prevent placing objects on wrong side of planets
+- A belt object's orbit (WBH 74) is rolled again when it would pass a neighbouring orbit or
+  reach the star
 - Trojan orbit assignment happens after all other planet generation
 - The Multiple Stars Presence DM comes from the star being rolled for, not the system
   primary, so a companion's chance follows the star it actually orbits
 - A Sibling of an M-type star clamps at subtype 9 instead of carrying into a cooler type,
   because M is the coolest fusing type and the book names no target
-- Starport docking capacity takes two simplifications where the book leaves the result to
-  the Referee
+- Starport class, bases and capacity take several readings where the book leaves the result
+  to the Referee or contradicts itself, including a class C shipyard divisor of 100,000
 - `solarDay` publishes the absolute value of WBH 104's solar day, which the book lets go
   negative; a 1:1 stellar lock reports `null` rather than an infinity. See the Solar Day
   section below
@@ -287,6 +372,7 @@ Changes from World Builder's Handbook (documented in README.md - keep the two in
   when it refuses the winning case the remaining cases are still tried instead of being
   lost with it - a deliberate extension of the WBH 106 highest-DM rule. See the Stellar
   Tidal Locking section above.
+- The inequality rating is limited to 0-100, where the book gives no cap
 
 Comments in the rule code cite the handbook page they implement (`// WBH 27`). Keep that
 up when touching generators - it is how a rule gets checked against the book later.

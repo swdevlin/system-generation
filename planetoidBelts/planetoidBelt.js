@@ -23,6 +23,7 @@ class PlanetoidBelt extends StellarObject {
     this.bulk = null;
     this.resourceRating = null;
     this.significantBodies = [];
+    this.tradeCodes = [];
     this.atmosphere = new Atmosphere();
     this.atmosphere.code = 0;
     this.atmosphere.density = AtmosphereDensities.NONE;

@@ -38,7 +38,9 @@ const EXPECTED_WEEKLY_TRAFFIC_BY_IMPORTANCE = [
 
 class StarportCapacityGenerator {
   static roundUpToHundred(value) {
-    return Math.ceil(value / 100) * 100;
+    // The tolerance keeps a float error in an exact result from adding another 100 tons. It
+    // is finer than the smallest remainder these formulas can leave.
+    return Math.ceil(value / 100 - 1e-8) * 100;
   }
 
   static expectedWeeklyTraffic(importance) {
@@ -46,8 +48,23 @@ class StarportCapacityGenerator {
     return EXPECTED_WEEKLY_TRAFFIC_BY_IMPORTANCE.find((row) => clamped >= row.importance).traffic;
   }
 
-  // The page notes the actual importance picks the Expected Weekly row, but
-  // importance below +1 is treated as +1 when used as a multiplier.
+  // WBH 197 - the importance that picks the Expected Ship Traffic row: one more for a major
+  // trade hub (WTN A+), one less at WTN 4 or below. WBH 193 takes another one off a
+  // secondary world that is not a freeport. The DM for a frontier is the Referee's.
+  static trafficImportance(planet, { isSecondary = false } = {}) {
+    const { importance, worldTradeNumber } = planet.economics;
+    let effective = importance;
+
+    if (worldTradeNumber >= 10) effective += 1;
+    else if (Number.isInteger(worldTradeNumber) && worldTradeNumber <= 4) effective -= 1;
+
+    if (isSecondary && !planet.freeport) effective -= 1;
+
+    return effective;
+  }
+
+  // WBH 198 - the adjusted importance only picks the Expected Weekly row. The multiplier is
+  // the actual importance, and below +1 it is treated as +1.
   static formulaImportance(importance) {
     return Math.max(1, importance);
   }
@@ -70,12 +87,12 @@ class StarportCapacityGenerator {
     return twoD6() + this.highportRollDM(planet) >= target;
   }
 
-  static highportCapacity(planet) {
+  static highportCapacity(planet, options) {
     const formula = HIGHPORT_FORMULA[planet.starPort];
     if (!formula) return null;
 
     const importance = this.formulaImportance(planet.economics.importance);
-    const expectedWeekly = this.expectedWeeklyTraffic(planet.economics.importance);
+    const expectedWeekly = this.expectedWeeklyTraffic(this.trafficImportance(planet, options));
 
     const capacity =
       formula.base +
@@ -88,13 +105,17 @@ class StarportCapacityGenerator {
     return this.roundUpToHundred(capacity);
   }
 
-  static classEDownportCapacity(planet) {
+  static classEDownportCapacity(planet, options) {
     const importance = this.formulaImportance(planet.economics.importance);
-    const expectedWeekly = this.expectedWeeklyTraffic(planet.economics.importance);
+    const expectedWeekly = this.expectedWeeklyTraffic(this.trafficImportance(planet, options));
 
     const capacity =
       400 +
-      importance * expectedWeekly * 100 * planet.population.code * this.efficiencyMultiplier(planet);
+      importance *
+        expectedWeekly *
+        100 *
+        planet.population.code *
+        this.efficiencyMultiplier(planet);
 
     return this.roundUpToHundred(capacity);
   }
@@ -103,19 +124,19 @@ class StarportCapacityGenerator {
   // its size to the Referee; we default to the first of the two suggested
   // options (1D x 10% of highport capacity) rather than the vaguer "split
   // the capacity" alternative.
-  static downportCapacity(planet, hasHighport, highportCapacity) {
+  static downportCapacity(planet, hasHighport, highportCapacity, options) {
     if (planet.starPort === 'X') return 0;
 
     if (hasHighport) {
-      return this.roundUpToHundred(d6() * 0.1 * highportCapacity);
+      return this.roundUpToHundred((d6() * highportCapacity) / 10);
     }
 
-    if (planet.starPort === 'E') return this.classEDownportCapacity(planet);
+    if (planet.starPort === 'E') return this.classEDownportCapacity(planet, options);
 
     // A world without a highport must have enough downport capacity to
     // qualify for its starport classification -- the same calculation as
     // for highport capacity (WBH p.196).
-    return this.highportCapacity(planet);
+    return this.highportCapacity(planet, options);
   }
 
   // Simplified: WBH only describes internal bay capacity as a rule of
@@ -123,11 +144,17 @@ class StarportCapacityGenerator {
   // highport rarely has any.
   static internalBayCapacity(planet, highportCapacity) {
     if (!highportCapacity || planet.starPort === 'D') return 0;
-    return this.roundUpToHundred(highportCapacity * 0.1);
+    return this.roundUpToHundred(highportCapacity / 10);
   }
 
-  // Qualitative, from the Starport Facilities table -- WBH gives no numeric
-  // tonnage formula for shipyard build capacity.
+  // WBH 198 - "As with highports, most downports will only have enclosed and pressurised
+  // pads available to support 10% of capacity". A class E has no internal bays.
+  static downportBayCapacity(planet, downportCapacity) {
+    if (!downportCapacity || planet.starPort === 'E') return 0;
+    return this.roundUpToHundred(downportCapacity / 10);
+  }
+
+  // Qualitative, from the Starport Facilities table. The tonnage is yardBuildCapacity's.
   static shipyardCapability(planet) {
     return SHIPYARD_CAPABILITY[planet.starPort] || 'none';
   }
@@ -160,10 +187,12 @@ class StarportCapacityGenerator {
     return capacity < 5000 ? 4000 + twoD6() * 100 : capacity;
   }
 
+  // WBH 199 prints a divisor of 15,000, but both worked examples on WBH 200 divide by
+  // 100,000, the same as class B. The examples are followed; see README.md.
   static classCYardBuildCapacity(planet) {
     const dm = this.techLevelYardDM(planet) + this.industryYardDM(planet);
     const factor = planet.economics.efficiency + planet.economics.infrastructure + (d6() - 3) + dm;
-    const rawCapacity = factor * (planet.population.censusPopulation / 15000);
+    const rawCapacity = factor * (planet.population.censusPopulation / 100000);
     // Checked before rounding: rounding a small negative raw value up to the
     // nearest 100 can land on exactly 0, which would otherwise disguise "no
     // functional shipyard" as a working 0-ton one.
@@ -195,18 +224,23 @@ class StarportCapacityGenerator {
     return importance >= 1 ? yardBuildCapacity / importance : yardBuildCapacity * (1 - importance);
   }
 
-  static assign(planet) {
+  static assign(planet, options) {
     if (planet.population.code === 0) return;
 
     const hasHighport = this.hasHighport(planet);
-    const highport = hasHighport ? this.highportCapacity(planet) : null;
+    const highport = hasHighport ? this.highportCapacity(planet, options) : null;
     const yardBuildCapacity = this.yardBuildCapacity(planet);
+    const downport = this.downportCapacity(planet, hasHighport, highport, options);
+    const trafficImportance = this.trafficImportance(planet, options);
 
     planet.starportCapacity = {
       hasHighport,
       highport,
-      downport: this.downportCapacity(planet, hasHighport, highport),
+      downport,
       internalBayCapacity: this.internalBayCapacity(planet, highport),
+      downportBayCapacity: this.downportBayCapacity(planet, downport),
+      trafficImportance,
+      expectedWeeklyTraffic: this.expectedWeeklyTraffic(trafficImportance),
       shipyardCapability: this.shipyardCapability(planet),
       shipyardBuildCapacity: yardBuildCapacity,
       annualShipyardOutput: this.annualShipyardOutput(planet, yardBuildCapacity),

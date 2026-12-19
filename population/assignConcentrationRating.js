@@ -5,8 +5,9 @@ const {
   isAgricultural,
   isNonAgricultural,
 } = require('../economics/assignTradeCodes');
+const TechLevelGenerator = require('../techLevel/TechLevelGenerator');
 
-// page 151
+// WBH 151
 const concentrationRatingDMs = (planet) => {
   let dm = 0;
 
@@ -15,12 +16,11 @@ const concentrationRatingDMs = (planet) => {
 
   if (planet.twilightZone) dm += 2;
 
-  // Minimal sustainable TL
-  if (planet.minimalTL >= 8) {
-    dm += 3;
-  } else if (planet.minimalTL >= 3 && planet.minimalTL <= 7) {
-    dm += 1;
-  }
+  // Minimal sustainable TL (WBH 175). It is 0 for a native population: they are adapted to
+  // their environment, so it does not crowd them together.
+  const minimalTL = TechLevelGenerator.environmentMinTechLevel(planet);
+  if (minimalTL >= 8) dm += 3;
+  else if (minimalTL >= 3) dm += 1;
 
   if (planet.population.code === 8) dm -= 1;
   else if (planet.population.code >= 9) dm -= 2;
@@ -51,9 +51,9 @@ const assignConcentrationRating = (star, planet) => {
   } else {
     roll = d6() + concentrationRatingDMs(planet);
 
-    if (roll <= 0) planet.population.concentrationRating = 0;
-    else if (roll >= 9) planet.population.concentrationRating = 9;
-    else planet.population.concentrationRating = roll;
+    // WBH 151 - "Worlds with a Population code of 9 or more have a minimum PCR of 1"
+    const minimum = planet.population.code >= 9 ? 1 : 0;
+    planet.population.concentrationRating = Math.min(9, Math.max(minimum, roll));
   }
 };
 

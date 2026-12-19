@@ -66,14 +66,8 @@ function validateRequest(req, res, next) {
   if (system !== undefined && system !== null) {
     if (typeof system !== 'object' || Array.isArray(system))
       return res.status(400).json({ error: 'system must be an object' });
-    for (const field of ['gasGiants', 'planetoidBelts']) {
-      const value = system[field];
-      if (value === undefined || value === null) continue;
-      if (!Number.isInteger(value) || value < 0)
-        return res.status(400).json({ error: `system.${field} must be a non-negative integer` });
-    }
-    if (system.bases !== undefined && system.bases !== null && !Array.isArray(system.bases))
-      return res.status(400).json({ error: 'system.bases must be an array' });
+    const systemError = PostedSystem.validationError(system);
+    if (systemError) return res.status(400).json({ error: systemError });
   }
 
   // The leading digit of the census population, which a caller re-expanding a world it
@@ -131,6 +125,7 @@ function processTerrestrialPlanet(starProxy, systemProxy, { uwp, orbit, populati
   planet.habitabilityRating = habitabilityRating(planet);
 
   assignTradeCodes(planet);
+  for (const moon of planet.moons) if (moon.size !== 'R') assignTradeCodes(moon);
   // Only a populated world gets the social detail pass, as SolarSystem.assignPopulationDetails
   // does for a generated system.
   if (planet.population.code > 0) applyPopulationDetails(starProxy, planet, systemProxy);
@@ -165,8 +160,10 @@ function processPlanetoidBelt(starProxy, systemProxy, { uwp, orbit, populationDi
     assignBiomass(starProxy, obj, 'standard');
     obj.resourceRating = resourceRating(obj);
     obj.habitabilityRating = habitabilityRating(obj);
+    assignTradeCodes(obj);
   }
 
+  assignTradeCodes(belt);
   if (belt.population.code > 0) applyPopulationDetails(starProxy, belt, systemProxy);
 
   belt.significantBodies = starProxy.stellarObjects.filter((obj) => obj.belt === belt);

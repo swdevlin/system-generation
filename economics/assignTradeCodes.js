@@ -30,7 +30,7 @@ const isDesert = (planet) => {
 
 const isFluidOceans = (planet) => {
   if (
-    (planet.atmosphere.code >= 10 && planet.atmosphere.code <= 120) ||
+    (planet.atmosphere.code >= 10 && planet.atmosphere.code <= 12) ||
     planet.atmosphere.code >= 15
   )
     if (planet.hydrographics.code >= 1) return true;

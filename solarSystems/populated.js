@@ -34,8 +34,10 @@ class Populated {
       this.after = spec.after;
     }
     if (this.before) {
-      this.before['minTechLevel'] ||= 0;
-      this.before['maxTechLevel'] ||= 16;
+      // Null is no limit: filling in a range here would have it read as one the referee asked
+      // for. See TechLevelGenerator.computeTechLevel.
+      this.before['minTechLevel'] ??= null;
+      this.before['maxTechLevel'] ??= null;
       this.before['minLawLevel'] ||= 0;
       this.before['maxLawLevel'] ||= 16;
       this.before['minPopulationCode'] ||= 0;
@@ -44,8 +46,8 @@ class Populated {
       this.before['allegiance'] ||= null;
     }
     if (this.after) {
-      this.after['minTechLevel'] ||= 0;
-      this.after['maxTechLevel'] ||= 16;
+      this.after['minTechLevel'] ??= null;
+      this.after['maxTechLevel'] ??= null;
       this.after['minLawLevel'] ||= 0;
       this.after['maxLawLevel'] ||= 16;
       this.after['minPopulationCode'] ||= 0;

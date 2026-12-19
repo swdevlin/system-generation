@@ -4,6 +4,7 @@ const express = require('express');
 const router = express.Router();
 const { MainWorldSelector, VALID_CRITERIA } = require('../solarSystems/MainWorldSelector');
 const SocialCharacteristicsAssigner = require('../solarSystems/SocialCharacteristicsAssigner');
+const PostedSystem = require('../solarSystems/PostedSystem');
 
 const VALID_STARPORTS = ['X', 'E', 'D', 'C', 'B', 'A'];
 
@@ -23,6 +24,8 @@ function validateRequest(req, res, next) {
     return res.status(400).json({ error: 'system is required and must be an object' });
   if (!Array.isArray(system.primaryStar?.stellarObjects))
     return res.status(400).json({ error: 'system.primaryStar.stellarObjects must be an array' });
+  const systemError = PostedSystem.validationError(system);
+  if (systemError) return res.status(400).json({ error: systemError });
 
   if (!population || typeof population !== 'object' || Array.isArray(population))
     return res.status(400).json({ error: 'population is required and must be an object' });
@@ -113,7 +116,7 @@ router.post('/', validateRequest, (req, res) => {
   if (!result) return res.status(422).json({ error: 'No valid main world found for criteria' });
 
   const spec = { population, government, lawLevel, techLevel, allowCaptiveGovernment, starport };
-  const assigner = new SocialCharacteristicsAssigner(result.world, result.star, spec, system);
+  const assigner = new SocialCharacteristicsAssigner(result.world, result.star, spec, new PostedSystem(system));
   assigner.assign();
 
   req.logger.info('Assigned social characteristics', { tenant: req.tenantId });

@@ -19,7 +19,11 @@ const applyPopulationDetails = (star, planet, starSystem) => {
   assignCulture(planet);
   assignGovernmentDetails(planet);
   assignEconomics(starSystem, planet);
-  StarportCapacityGenerator.assign(planet);
+  // A posted world comes with no mainWorld to compare against, and is taken to be it.
+  const { mainWorld } = starSystem;
+  StarportCapacityGenerator.assign(planet, {
+    isSecondary: Boolean(mainWorld) && mainWorld !== planet,
+  });
   assignLawDetails(planet);
   TechLevelGenerator.computeTechLevelDetails(planet);
 };

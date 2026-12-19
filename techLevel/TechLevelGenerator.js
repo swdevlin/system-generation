@@ -5,25 +5,28 @@ const habitabilityRating = require('../utils/habitabilityRating');
 const { isIndustrial, isRich, isPoor } = require('../economics/assignTradeCodes');
 
 class TechLevelGenerator {
+  // WBH 172. F is the best spaceport class.
   static starPortTechLevelDMs(planet) {
-    if (planet.starport === 'A') return 6;
-    else if (planet.starport === 'B') return 4;
-    else if (planet.starport === 'C') return 2;
-    else if (planet.starport === 'X') return -4;
+    if (planet.starPort === 'A') return 6;
+    else if (planet.starPort === 'B') return 4;
+    else if (planet.starPort === 'C') return 2;
+    else if (planet.starPort === 'F') return 1;
+    else if (planet.starPort === 'X') return -4;
     return 0;
   }
 
-  static techLevelDMs(planet) {
-    let dm = 0;
-    if (planet.size < 2) dm += 2;
-    else if (planet.size <= 4) dm += 1;
+  // WBH 148 - "Native sophonts are assumed to be adapted to their homeworld". A UWP describes
+  // settlers, even on a world where a native sophont also arose, so only a population this
+  // service generated can be the natives themselves.
+  static isNativePopulation(planet) {
+    return Boolean(planet.nativeSophont) && !planet.fromUWP;
+  }
 
-    if (planet.atmosphere.code <= 3) dm += 1;
-    else if (planet.atmosphere.code >= 10 && planet.atmosphere.code <= 17) dm += 1;
-
-    if (planet.hydrographics.code === 0) dm += 1;
-    else if (planet.hydrographics.code === 9) dm += 1;
-    else if (planet.hydrographics.code === 10) dm += 2;
+  // `starportPending` is for a population whose tech level comes before its starport. A new
+  // planet carries a placeholder class X, which must not be read as a real one.
+  static techLevelDMs(planet, { starportPending = false } = {}) {
+    // WBH 148 - natives "do not receive any Tech Level DMs for SAH characteristics"
+    let dm = this.isNativePopulation(planet) ? 0 : this.physicalTechLevelDMs(planet);
 
     if (planet.population.code >= 1 && planet.population.code <= 5) dm += 1;
     else if (planet.population.code === 8) dm += 1;
@@ -36,7 +39,24 @@ class TechLevelGenerator {
     else if (planet.government.code === 13) dm -= 2;
     else if (planet.government.code === 14) dm -= 2;
 
-    dm += this.starPortTechLevelDMs(planet);
+    if (!starportPending) dm += this.starPortTechLevelDMs(planet);
+
+    return dm;
+  }
+
+  // WBH 172, the Size, Atmosphere and Hydrographics columns.
+  static physicalTechLevelDMs(planet) {
+    let dm = 0;
+
+    if (planet.size < 2) dm += 2;
+    else if (planet.size <= 4) dm += 1;
+
+    if (planet.atmosphere.code <= 3) dm += 1;
+    else if (planet.atmosphere.code >= 10 && planet.atmosphere.code <= 17) dm += 1;
+
+    if (planet.hydrographics.code === 0) dm += 1;
+    else if (planet.hydrographics.code === 9) dm += 1;
+    else if (planet.hydrographics.code === 10) dm += 2;
 
     return dm;
   }
@@ -55,11 +75,10 @@ class TechLevelGenerator {
     return dm;
   }
 
-  // WBH p.172 -- minimum tech level a rolled (non-native) population must have to survive
-  // its environment. Native sophonts are adapted to their environment, so the chart doesn't
-  // apply to them.
+  // WBH 174-175 - the minimum tech level a population needs to survive its environment. WBH 148
+  // - natives are not "bound by any Tech Level minimums for their homeworld's environment".
   static environmentMinTechLevel(planet) {
-    if (planet.nativeSophont) return 0;
+    if (this.isNativePopulation(planet)) return 0;
 
     let minTL = 0;
     switch (planet.atmosphere.code) {
@@ -102,49 +121,57 @@ class TechLevelGenerator {
     return minTL;
   }
 
-  static computeTechLevel(planet, { min, max } = {}) {
-    const dm = this.techLevelDMs(planet);
+  // The ceiling when the caller gives none. The book's DMs can take the roll past it.
+  static DEFAULT_MAX_TECH_LEVEL = 16;
+
+  // WBH 172 - 1D + DMs. How the limits act depends on which are given:
+  //
+  // - Neither or one: each is only a limit. The roll stands as the book has it, held to
+  //   `max`, or to DEFAULT_MAX_TECH_LEVEL without one.
+  // - Both: the caller is asking for a band, and the roll is stretched to use all of it,
+  //   wherever 1D + DMs would have fallen.
+  //
+  // The environment minimum is survival, so it wins over any maximum.
+  static computeTechLevel(planet, { min, max, starportPending = false } = {}) {
+    const dm = this.techLevelDMs(planet, { starportPending });
     const environmentMinTechLevel = this.environmentMinTechLevel(planet);
+    const isBand = min != null && max != null;
 
-    const naturalMin = Math.max(0, 1 + dm);
-    const naturalMax = Math.max(0, 6 + dm);
+    const lowestRoll = 1 + dm;
+    const highestRoll = 6 + dm;
 
-    const requestedMin = min ?? naturalMin;
-    const requestedMax = max ?? naturalMax;
-
-    const effectiveMin = Math.max(0, requestedMin, environmentMinTechLevel);
-    const effectiveMax = Math.max(0, requestedMax);
+    const floor = Math.max(0, min ?? 0, environmentMinTechLevel);
+    const ceiling = Math.max(0, max ?? this.DEFAULT_MAX_TECH_LEVEL);
+    const reachable = isBand ? ceiling : Math.min(ceiling, Math.max(0, highestRoll));
 
     planet.techLevel.dm = dm;
     planet.techLevel.environmentMinTechLevel = environmentMinTechLevel;
     planet.techLevel.min = min ?? null;
     planet.techLevel.max = max ?? null;
-    planet.techLevel.floorExceededCeiling = effectiveMin > effectiveMax;
+    planet.techLevel.floorExceededCeiling = floor > reachable;
 
     if (planet.techLevel.floorExceededCeiling) {
       console.warn(
-        `TechLevelGenerator.computeTechLevel: effective minimum (${effectiveMin}) exceeded ` +
-          `effective maximum (${effectiveMax}) [dm=${dm}, environmentMinTechLevel=${environmentMinTechLevel}, ` +
+        `TechLevelGenerator.computeTechLevel: effective minimum (${floor}) exceeded ` +
+          `effective maximum (${reachable}) [dm=${dm}, environmentMinTechLevel=${environmentMinTechLevel}, ` +
           `min=${min}, max=${max}]; raising the maximum to match.`
       );
-      planet.techLevel.code = effectiveMin;
+      planet.techLevel.code = floor;
       return;
     }
 
-    if (min == null && max == null) {
-      // Unbounded: sample directly from the natural window.
-      planet.techLevel.code = randomInt(effectiveMin, effectiveMax);
+    if (isBand) {
+      const roll = randomInt(lowestRoll, highestRoll);
+      const position = (roll - lowestRoll) / (highestRoll - lowestRoll);
+      planet.techLevel.code = floor + Math.round(position * (ceiling - floor));
       return;
     }
 
-    // Bounded: roll within the object's own natural window, then rescale that
-    // roll's position onto the configured [effectiveMin, effectiveMax] band so
-    // the full band is used regardless of where the natural window sits.
-    const roll = randomInt(naturalMin, naturalMax);
-    const naturalWidth = naturalMax - naturalMin; // always 5
-    const bandWidth = effectiveMax - effectiveMin;
-    const offset = Math.round(((roll - naturalMin) / naturalWidth) * bandWidth);
-    planet.techLevel.code = effectiveMin + offset;
+    // A minimum narrows the window rolled in, so that worlds do not pile up on it. With no
+    // minimum a result below 0 is simply 0.
+    const lowest = floor > 0 ? Math.max(lowestRoll, floor) : lowestRoll;
+    const roll = randomInt(lowest, highestRoll);
+    planet.techLevel.code = Math.min(ceiling, Math.max(0, roll));
   }
 
   static computeNativeTechLevel(star, planet, { min = 1, max = 15 } = {}) {
@@ -312,15 +339,24 @@ class TechLevelGenerator {
   }
 
   // WBH p.178
+  static spaceTransportDMs(planet) {
+    let dm = 0;
+
+    if ([0, 'S', 1].includes(planet.size)) dm += 2;
+
+    if (planet.population.code <= 5) dm -= 1;
+    else if (planet.population.code >= 9) dm += 1;
+
+    if (planet.starPort === 'A') dm += 2;
+    else if (planet.starPort === 'B') dm += 1;
+
+    return dm;
+  }
+
+  // WBH p.178
   static spaceTransport(planet) {
-    let tl = planet.techLevel.manufacturing + this.techLevelModifiers();
-
-    if (planet.size.code === '0' || planet.size.code === 'S' || planet.size.code === '1') tl += 2;
-
-    if (planet.population.code <= 5) tl -= 1;
-    else if (planet.population.code >= 9) tl += 1;
-    if (planet.starport === 'A') tl += 2;
-    else if (planet.starport === 'B') tl += 1;
+    const tl =
+      planet.techLevel.manufacturing + this.techLevelModifiers() + this.spaceTransportDMs(planet);
 
     planet.techLevel.spaceTransport = this.subTL(
       tl,

@@ -64,6 +64,23 @@ describe('assignPopulationDetails', function () {
     moon.population.majorCities.should.not.equal(null);
   });
 
+  // WBH 193 - a secondary world can never be more important than the main world. The
+  // secondary comes first in the system here, so this also covers the main world being
+  // worked out before it.
+  it('holds a secondary world to the importance of the main world', function () {
+    const secondary = makePlanet(7);
+    secondary.starPort = 'A';
+    secondary.techLevel.code = 16;
+    const mainWorld = makePlanet(8);
+    mainWorld.techLevel.code = 0;
+    star.stellarObjects.push(secondary, mainWorld);
+
+    solarSystem.assignPopulationDetails();
+
+    mainWorld.economics.importance.should.equal(-2);
+    secondary.economics.importance.should.equal(-2);
+  });
+
   it('planet with zero population does not get population details', function () {
     const mainWorld = makePlanet(5);
     const unpopulated = makePlanet(0);

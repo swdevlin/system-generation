@@ -39,6 +39,9 @@ describe('POST /starport', function () {
       'highport',
       'downport',
       'internalBayCapacity',
+      'downportBayCapacity',
+      'trafficImportance',
+      'expectedWeeklyTraffic',
       'shipyardCapability',
       'shipyardBuildCapacity',
       'annualShipyardOutput'
@@ -57,6 +60,21 @@ describe('POST /starport', function () {
     const res = await post({ ...VALID_BODY, populationCode: 0 });
     res.should.have.status(200);
     res.body.should.deep.equal({});
+  });
+
+  it('moves the traffic row by an optional worldTradeNumber', async function () {
+    (await post(VALID_BODY)).body.trafficImportance.should.equal(3);
+    const res = await post({ ...VALID_BODY, worldTradeNumber: 10 });
+    res.body.trafficImportance.should.equal(4);
+    res.body.expectedWeeklyTraffic.should.equal(150);
+  });
+
+  it('rejects a worldTradeNumber that is not a non-negative integer', async function () {
+    for (const worldTradeNumber of [-1, 1.5, '10']) {
+      const res = await post({ ...VALID_BODY, worldTradeNumber });
+      res.should.have.status(400);
+      res.body.error.should.match(/worldTradeNumber/);
+    }
   });
 
   it('computes an industrial DM from a boolean flag, not an atmosphere digit', async function () {

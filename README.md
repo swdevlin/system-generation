@@ -11,13 +11,12 @@ be used to generate system details in charted space.
 
 # Changes from book
 
-Orbits for planetoid belt significant objects would occasionally place them on
-the other side of planets. The algorithm was changed to use
+Orbits for planetoid belt significant objects use the handbook's formula (page 74),
 
-`belt orbit# + star spread * ((2D-7)* belt span) / 4`
+`belt orbit# + (2D-7) * belt span / 8`
 
-If the offset is greater than the star's spread, then the calculation is done
-again.
+but it can occasionally place them on the other side of planets, or too close to
+the star. When it does, the calculation is done again.
 
 Trojan orbits for anomalous planets are determined after all other planets
 are generated. The system randomly selects an existing planet and places
@@ -95,16 +94,26 @@ readings worth stating:
   sulphur and magma for very hot worlds, which the book mentions but does not
   tabulate.
 
+A main world's tech level is the book's 1D + DMs (page 172), capped at 16 unless a
+maximum is given. Giving both a minimum and a maximum asks for a band instead: the
+roll is spread over all of it, whatever the DMs.
+
 Starport docking capacity (highport/downport total capacity, internal bay
 capacity, shipyard build capability) follows the World Builder's Handbook
-formulas, with two simplifications where the book leaves the result up to
-the Referee or gives no numeric formula:
+formulas, with these readings where the book leaves the result up to the Referee
+or contradicts itself:
 - When a world has a highport, its downport capacity defaults to 1D x 10% of
   the highport's capacity, rather than the book's alternative of manually
   splitting the capacity between the two.
-- Shipyard build capability is stored as a qualitative category
-  (`starships`/`spacecraft`/`smallCraft`/`none`) rather than a tonnage
-  figure, since the book doesn't give a build-capacity formula.
+- Class C shipyard build capacity divides by 100,000. The formula on page 199 prints
+  15,000, but both worked examples on page 200 use 100,000, and 15,000 would let a
+  class C yard outbuild a class B one.
+- A starport with no population is never better than class E. The book says "usually".
+- Corsair bases are never rolled, because the book ties them to how well the region is
+  patrolled. One that is supplied (`C`) does not count toward importance, and a supplied
+  X-boat waystation (`W`) adds one.
+- The frontier DMs to starport class and to expected traffic are the Referee's and are
+  not applied.
 
 Synchronous rotation relative to a star is a referee option. WBH 105-107 lets any
 world fall into a 1:1 resonance with the star it orbits, which turns it into a
@@ -169,6 +178,19 @@ around the planet, which is what the book does for Zed Prime: "since the sun is
 the source of heat, not its gas giant primary, the length of the gas giant's year
 is considered instead". A moon locked 1:1 to its planet therefore has a finite
 solar day - the synodic month - and not a permanent one.
+
+Economics follows the World Builder's Handbook (pages 186-193), with these readings:
+- The inequality rating is limited to 0-100. The book defines 0 as everyone having
+  an equal share and 100 as one person having everything, and says no society is
+  likely to reach either, but gives no cap. The formula can pass both ends on an
+  extreme world, and a rating over 100 would make the development score negative.
+- A world whose resource depletion takes it below 2 counts as 2, and the gas giants
+  and planetoid belts are then added only at TL8+, the level at which the book makes
+  them available. A planetoid belt main world does not count itself among them.
+- A `varying` tariff carries no rate, because the book rolls 1D x 1D% separately for
+  each type of trade good.
+- The tariff DM for interstellar polity policy (DM-6 in the Third Imperium) is left to
+  the Referee and is not applied.
 
 ### Far Future Enterprises license
 
