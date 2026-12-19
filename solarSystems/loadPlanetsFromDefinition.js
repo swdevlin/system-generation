@@ -36,15 +36,16 @@ const hasBodies = (definition) => {
   return false;
 };
 
-const findStarMainWorld = (definition) => {
-  if (!definition.primary) return null;
+// The mainWorld of the hex definition itself, or the one on any of its stars.
+const findDefinedMainWorld = (definition) => {
   const found = [];
+  if (definition.mainWorld) found.push(definition.mainWorld);
   const collect = (starDef) => {
     if (starDef?.mainWorld) found.push(starDef.mainWorld);
     if (starDef?.companion?.mainWorld) found.push(starDef.companion.mainWorld);
   };
   collect(definition.primary);
-  for (const d of ['close', 'near', 'far']) collect(definition.primary[d]);
+  for (const d of ['close', 'near', 'far']) collect(definition.primary?.[d]);
   if (found.length > 1) throw new Error('Multiple mainWorld definitions found across stars');
   const mw = found[0];
   if (!mw) return null;
@@ -77,7 +78,7 @@ const assignBodies = (star, definition, solarSystem) => {
       const newSO = solarSystem.preassignedBody({ star: star, body: body, orbitIndex: orbitIndex });
       if (!newSO) continue;
       newSO.name = body.name ? body.name : null;
-      newSO.populationDigit = body.populationDigit ?? null;
+      newSO.setSocialDefinition(body);
       if (body.eccentricity !== undefined) {
         newSO.eccentricity = body.eccentricity;
         newSO.eccentricityFromDefinition = true;
@@ -118,7 +119,7 @@ const loadPlanetsFromDefinition = ({ definition, solarSystem }) => {
     }
     solarSystem.mainFromDefinition = definition.counts.mainWorld || null;
     if (!solarSystem.mainFromDefinition) {
-      solarSystem.mainFromDefinition = findStarMainWorld(definition);
+      solarSystem.mainFromDefinition = findDefinedMainWorld(definition);
     }
     if (!solarSystem.mainFromDefinition && definition.uwp) {
       solarSystem.mainFromDefinition = {
@@ -135,7 +136,7 @@ const loadPlanetsFromDefinition = ({ definition, solarSystem }) => {
       solarSystem,
       definition.densityIndex
     );
-    solarSystem.mainFromDefinition = findStarMainWorld(definition);
+    solarSystem.mainFromDefinition = findDefinedMainWorld(definition);
     if (!solarSystem.mainFromDefinition && definition.uwp) {
       solarSystem.mainFromDefinition = {
         uwp: definition.uwp,

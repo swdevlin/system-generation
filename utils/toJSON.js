@@ -24,7 +24,15 @@ function getters(obj) {
   return Array.from(found);
 }
 
-const DONT_EXPORT = ['stars', '_mainWorld', '_mainWorldHostGG', 'dataKey'];
+const DONT_EXPORT = [
+  'stars',
+  '_mainWorld',
+  '_mainWorldHostGG',
+  'dataKey',
+  // Input only: the values in use are in `economics` and `population`.
+  'economicsFromDefinition',
+  'cultureFromDefinition',
+];
 
 const toJSON = (obj, ancestors = new WeakSet()) => {
   if (typeof obj !== 'object' || obj === null) return obj;

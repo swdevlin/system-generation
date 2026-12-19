@@ -6,6 +6,7 @@ const generateStarSystem = require('../solarSystems/generateStarSystem');
 const Populated = require('../solarSystems/populated');
 const { hasEmptyGovernmentTypes } = require('./validateGovernmentTypes');
 const { stellarTidalLockingErrorIn } = require('./validateStellarTidalLocking');
+const { socialDefinitionError } = require('./validateSocialDefinition');
 
 const r = new Random();
 
@@ -65,6 +66,12 @@ router.post('/', (req, res) => {
   if (stellarTidalLockingError) {
     return res.status(400).json({ error: stellarTidalLockingError });
   }
+
+  for (const list of ['systems', 'required'])
+    for (const [i, definition] of (subsector[list] ?? []).entries()) {
+      const error = socialDefinitionError(definition, `${list}[${i}]`);
+      if (error) return res.status(400).json({ error });
+    }
 
   const systems = [];
 

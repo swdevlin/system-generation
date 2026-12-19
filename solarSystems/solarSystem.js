@@ -443,7 +443,7 @@ class SolarSystem {
     }
     if (mainType !== 'moon') {
       mainBody.name = mainworld.name || null;
-      mainBody.populationDigit = mainworld.populationDigit ?? null;
+      mainBody.setSocialDefinition(mainworld);
       if (mainworld.eccentricity !== undefined) {
         mainBody.eccentricity = mainworld.eccentricity;
         mainBody.eccentricityFromDefinition = true;
@@ -600,7 +600,7 @@ class SolarSystem {
     }
 
     moon.name = this.mainFromDefinition?.name || this.name;
-    moon.populationDigit = this.mainFromDefinition?.populationDigit ?? null;
+    moon.setSocialDefinition(this.mainFromDefinition);
     if (this.mainFromDefinition?.eccentricity !== undefined) {
       moon.eccentricity = this.mainFromDefinition.eccentricity;
       moon.eccentricityFromDefinition = true;

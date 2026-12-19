@@ -33,9 +33,11 @@ const assignMoonsFromDefinition = ({ star, stellarObject, body }) => {
 
     for (const moonDef of moonDefs) {
       const kind = (moonDef.uwp || '').toLowerCase();
-      if (kind === 'small moon') createMoon({ stellarObject, mor, hsml, pd, size: 'S' });
-      else if (kind === 'random') createMoon({ stellarObject, mor, hsml, pd });
-      else createMoon({ stellarObject, mor, hsml, pd, uwp: moonDef.uwp });
+      let moon;
+      if (kind === 'small moon') moon = createMoon({ stellarObject, mor, hsml, pd, size: 'S' });
+      else if (kind === 'random') moon = createMoon({ stellarObject, mor, hsml, pd });
+      else moon = createMoon({ stellarObject, mor, hsml, pd, uwp: moonDef.uwp });
+      moon.setSocialDefinition(moonDef);
     }
 
     stellarObject.moons.sort(

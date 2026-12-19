@@ -4,6 +4,7 @@ const toJSON = require("../utils/toJSON");
 const generateStarSystem = require("../solarSystems/generateStarSystem");
 const { hasEmptyGovernmentTypes } = require('./validateGovernmentTypes');
 const { stellarTidalLockingError } = require('./validateStellarTidalLocking');
+const { socialDefinitionError } = require('./validateSocialDefinition');
 
 router.post('/', (req, res) => {
     const { subsector, ...definition } = req.body;
@@ -17,6 +18,11 @@ router.post('/', (req, res) => {
         stellarTidalLockingError(subsector, 'subsector');
     if (tidalLockingError) {
         return res.status(400).json({ error: tidalLockingError });
+    }
+
+    const socialError = socialDefinitionError(definition, 'body');
+    if (socialError) {
+        return res.status(400).json({ error: socialError });
     }
 
     const starSystem = generateStarSystem(definition, subsector);
