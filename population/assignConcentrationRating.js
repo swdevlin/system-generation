@@ -16,8 +16,8 @@ const concentrationRatingDMs = (planet) => {
 
   if (planet.twilightZone) dm += 2;
 
-  // Minimal sustainable TL (WBH 175). It is 0 on a native sophont's world: they are adapted
-  // to their environment, so it does not crowd them together.
+  // Minimal sustainable TL (WBH 175). It is 0 for a native population: they are adapted to
+  // their environment, so it does not crowd them together.
   const minimalTL = TechLevelGenerator.environmentMinTechLevel(planet);
   if (minimalTL >= 8) dm += 3;
   else if (minimalTL >= 3) dm += 1;

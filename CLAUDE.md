@@ -199,6 +199,17 @@ the roll is stretched over the whole band and the DMs no longer decide where it 
 unset limit has to stay `null`: filling in a default range cancels every DM. The environment
 minimum wins over any maximum.
 
+## Native and Settler Populations
+
+A world built from a UWP has settlers, even when a native sophont also arose there. A
+population this service generates on a world with a native sophont is the natives.
+`TechLevelGenerator.isNativePopulation` is the one test for it; do not read `nativeSophont`
+for this, because that only says a species evolved there.
+
+Natives are adapted to their homeworld (WBH 148): no survival minimum on any tech level, no
+tech level DMs for size, atmosphere or hydrographics, and no environment DM to the population
+concentration rating.
+
 ## POST /culture
 
 Re-rolls the eight WBH 181-184 cultural traits of a world the caller already holds, and

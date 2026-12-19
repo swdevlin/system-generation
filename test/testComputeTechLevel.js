@@ -43,11 +43,11 @@ describe('TechLevelGenerator.computeTechLevel', function () {
   });
 
   it('does not floor a native sophont planet', function () {
-    planet.atmosphere.code = 0; // also +1 DM (atmosphere <= 3), separate from the chart
+    planet.atmosphere.code = 0; // no DM either: WBH 148 gives natives none for their own world
     planet.nativeSophont = true;
-    queueRandomInt(2, 7, 2); // naturalMin = 2, naturalMax = 7 (env chart is bypassed)
+    queueRandomInt(1, 6, 1);
     TechLevelGenerator.computeTechLevel(planet);
-    planet.techLevel.code.should.equal(2);
+    planet.techLevel.code.should.equal(1);
     planet.techLevel.floorExceededCeiling.should.equal(false);
     warnings.length.should.equal(0);
   });
@@ -132,7 +132,6 @@ describe('TechLevelGenerator.computeTechLevel', function () {
       planet.population.code = population;
       planet.hydrographics.code = hydrographics;
       planet.government.code = government;
-      planet.nativeSophont = true; // leaves the environment minimum out of it
     };
 
     it('applies the starport DM', function () {
