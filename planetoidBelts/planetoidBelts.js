@@ -3,9 +3,7 @@ const { ORBIT_TYPES } = require('../utils');
 const TerrestrialPlanet = require('../terrestrialPlanet/terrestrialPlanet');
 const assignPhysicalCharacteristics = require('../terrestrialPlanet/assignPhysicalCharacteristics');
 const densityIndexDM = require('../utils/densityIndexDM');
-const Random = require('random-js').Random;
-
-const r = new Random();
+const BeltBodyOrbitGenerator = require('./BeltBodyOrbitGenerator');
 
 const planetoidBeltQuantity = (solarSystem, densityIndex) => {
   let planetoidBelts = 0;
@@ -114,21 +112,12 @@ const determineBeltResourceRating = (star, belt) => {
   belt.resourceRating = Math.min(12, Math.max(2, rating));
 };
 
-const calculateOrbitOffset = (star, belt) => {
-  let orbitOffset;
-  do {
-    orbitOffset = (star.spread * ((twoD6() - 7) * belt.span)) / 4;
-    orbitOffset *= r.real(0.95, 1.05);
-  } while (Math.abs(orbitOffset) > star.spread);
-  return orbitOffset;
-};
-
 const addSignificantBodies = (star, belt) => {
   let bodies = twoD6() - 12 + belt.bulk;
   if (belt.span < 0.1) bodies -= 4;
   if (belt.hzcoDeviation > 3) bodies += 2;
   for (let i = 0; i < bodies; i++) {
-    let orbit = belt.orbit + calculateOrbitOffset(star, belt);
+    const orbit = BeltBodyOrbitGenerator.rollOrbit(star, belt);
     const p = new TerrestrialPlanet(1, orbit);
     p.setOrbit(star, orbit);
     assignPhysicalCharacteristics(star, p);
@@ -147,7 +136,7 @@ const addSignificantBodies = (star, belt) => {
 
   bodies = Math.ceil(bodies);
   for (let i = 0; i < bodies; i++) {
-    let orbit = belt.orbit + calculateOrbitOffset(star, belt);
+    const orbit = BeltBodyOrbitGenerator.rollOrbit(star, belt);
     const p = new TerrestrialPlanet('S', orbit);
     p.setOrbit(star, orbit);
     assignPhysicalCharacteristics(star, p);

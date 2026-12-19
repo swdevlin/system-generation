@@ -11,13 +11,12 @@ be used to generate system details in charted space.
 
 # Changes from book
 
-Orbits for planetoid belt significant objects would occasionally place them on
-the other side of planets. The algorithm was changed to use
+Orbits for planetoid belt significant objects use the handbook's formula (page 74),
 
-`belt orbit# + star spread * ((2D-7)* belt span) / 4`
+`belt orbit# + (2D-7) * belt span / 8`
 
-If the offset is greater than the star's spread, then the calculation is done
-again.
+but it can occasionally place them on the other side of planets, or too close to
+the star. When it does, the calculation is done again.
 
 Trojan orbits for anomalous planets are determined after all other planets
 are generated. The system randomly selects an existing planet and places

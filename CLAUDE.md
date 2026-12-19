@@ -356,7 +356,8 @@ not read - the book computes Zed Prime, a retrograde moon, with a positive sider
 ## Algorithm Notes
 
 Changes from World Builder's Handbook (documented in README.md - keep the two in step):
-- Belt orbit calculation modified to prevent placing objects on wrong side of planets
+- A belt object's orbit (WBH 74) is rolled again when it would pass a neighbouring orbit or
+  reach the star
 - Trojan orbit assignment happens after all other planet generation
 - The Multiple Stars Presence DM comes from the star being rolled for, not the system
   primary, so a companion's chance follows the star it actually orbits
