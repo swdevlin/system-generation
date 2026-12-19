@@ -1,12 +1,8 @@
-const {d3, twoD6} = require("../dice");
-const {assignConcentrationRating} = require("./assignConcentrationRating");
+const PopulationGenerator = require('./PopulationGenerator');
+const { assignConcentrationRating } = require('./assignConcentrationRating');
 
-// page 147
 const assignPopulation = (star, planet) => {
-  if (planet.nativeSophont)
-    planet.population.code = d3() + d3() + 4;
-  else
-    planet.population.code = twoD6() - 2;
+  planet.population.code = PopulationGenerator.rollCode(planet);
   assignConcentrationRating(star, planet);
 };
 

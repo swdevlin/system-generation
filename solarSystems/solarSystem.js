@@ -41,6 +41,7 @@ const assignSocialCharacteristics = require('../terrestrialPlanet/assignSocialCh
 const { rollGovernmentCode } = require('../government/rollGovernmentCode');
 const summaryBlock = require('../stars/summaryBlock');
 const { determineStarport, determineBases } = require('../terrestrialPlanet/assignStarport');
+const PopulationGenerator = require('../population/PopulationGenerator');
 const TechLevelGenerator = require('../techLevel/TechLevelGenerator');
 const { applyPopulationDetails } = require('../population/applyPopulationDetails');
 const systemDensity = require('../utils/systemDensity');
@@ -665,11 +666,11 @@ class SolarSystem {
       return;
     }
 
-    mainWorld.population.code = Math.min(
-      populated.maxPopulationCode,
-      Math.max(populated.minPopulationCode, twoD6() - 2 + populated.populationDM)
-    );
-    mainWorld.population.code = Math.max(0, mainWorld.population.code);
+    mainWorld.population.code = PopulationGenerator.rollCode(mainWorld, {
+      dm: populated.populationDM,
+      min: populated.minPopulationCode,
+      max: populated.maxPopulationCode,
+    });
 
     mainWorld.government.code = rollGovernmentCode(mainWorld.population.code, {
       allowCaptiveGovernment: this.allowCaptiveGovernment,

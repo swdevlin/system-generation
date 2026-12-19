@@ -208,7 +208,8 @@ for this, because that only says a species evolved there.
 
 Natives are adapted to their homeworld (WBH 148): no survival minimum on any tech level, no
 tech level DMs for size, atmosphere or hydrographics, and no environment DM to the population
-concentration rating.
+concentration rating. Their population is 2D3+4 (WBH 147) where settlers roll 2D-2;
+`population/PopulationGenerator.js` owns both.
 
 ## POST /culture
 
