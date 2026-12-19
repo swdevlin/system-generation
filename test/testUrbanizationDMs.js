@@ -2,7 +2,11 @@
 
 const chai = require('chai');
 const TerrestrialPlanet = require('../terrestrialPlanet/terrestrialPlanet');
-const { urbanizationDMs } = require('../population/assignUrbanizationPercentage');
+const { clearCache, ROLL_CACHE } = require('../dice');
+const {
+  assignUrbanizationPercentage,
+  urbanizationDMs,
+} = require('../population/assignUrbanizationPercentage');
 
 chai.should();
 
@@ -11,11 +15,11 @@ chai.should();
 const NEUTRAL = {
   size: 5,
   pcr: 4,
-  techLevel: 7, // falls in the TL5-9 bracket: +2, and outside the TL0-3 "minimal sustainable" band
+  techLevel: 7, // falls in the TL5-9 bracket: +2
   population: 4,
   government: 3,
   lawLevel: 3,
-  atmosphere: 10, // outside both the agricultural (4-9) and non-agricultural (<=3) atmosphere bands
+  atmosphere: 10, // needs TL8 to live in, and outside both the agricultural (4-9) and non-agricultural (<=3) atmosphere bands
   hydrographics: 9, // outside both the agricultural (4-8) and non-agricultural (<=3) hydrographics bands
 };
 const NEUTRAL_TL_DM = 2; // the TL5-9 bracket contribution baked into NEUTRAL.techLevel
@@ -68,37 +72,40 @@ describe('urbanizationDMs', function () {
     });
   });
 
-  describe('tech level (minimal-sustainable band + TL bracket combined)', function () {
-    it('TL 0 is -3 (minimal-sustainable -1, bracket -2)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 0 })).should.equal(-3);
+  describe('tech level', function () {
+    for (const [techLevel, dm] of [
+      [0, -2],
+      [2, -2],
+      [3, -1],
+      [4, 1],
+      [5, 2],
+      [9, 2],
+      [10, 1],
+      [15, 1],
+    ])
+      it(`TL ${techLevel} is DM ${dm}`, function () {
+        urbanizationDMs(buildPlanet({ techLevel })).should.equal(dm);
+      });
+  });
+
+  // WBH 151 - this reads the Tech Level and Environment table (WBH 175), not the world's own TL.
+  describe('minimal sustainable tech level', function () {
+    it('DM -1 on a world people can live on at TL 0-3', function () {
+      urbanizationDMs(buildPlanet({ atmosphere: 6 })).should.equal(NEUTRAL_TL_DM - 1);
     });
 
-    it('TL 2 is -3 (minimal-sustainable -1, bracket -2)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 2 })).should.equal(-3);
+    it('DM -1 at any tech level, as for Zed Prime at TL8', function () {
+      urbanizationDMs(buildPlanet({ atmosphere: 6, techLevel: 12 })).should.equal(1 - 1);
     });
 
-    it('TL 3 is -2 (minimal-sustainable -1, bracket -1)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 3 })).should.equal(-2);
+    it('no DM on a hostile world, even when its people are at TL 3', function () {
+      urbanizationDMs(buildPlanet({ atmosphere: 10, techLevel: 3 })).should.equal(-1);
     });
 
-    it('TL 4 is +1 (no minimal-sustainable, bracket +1)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 4 })).should.equal(1);
-    });
-
-    it('TL 5 is +2 (no minimal-sustainable, bracket +2)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 5 })).should.equal(2);
-    });
-
-    it('TL 9 is +2 (no minimal-sustainable, bracket +2)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 9 })).should.equal(2);
-    });
-
-    it('TL 10 is +1 (no minimal-sustainable, bracket +1)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 10 })).should.equal(1);
-    });
-
-    it('TL 15 is +1 (no minimal-sustainable, bracket +1)', function () {
-      urbanizationDMs(buildPlanet({ techLevel: 15 })).should.equal(1);
+    it('DM -1 for natives, who need no technology on their own world (WBH 148)', function () {
+      const planet = buildPlanet({ atmosphere: 10 });
+      planet.nativeSophont = true;
+      urbanizationDMs(planet).should.equal(NEUTRAL_TL_DM - 1);
     });
   });
 
@@ -161,7 +168,7 @@ describe('urbanizationDMs', function () {
   describe('agricultural / non-agricultural', function () {
     it('DM -2 when agricultural (atmosphere 4-9, hydrographics 4-8, population 5-7)', function () {
       const planet = buildPlanet({ atmosphere: 6, hydrographics: 6, population: 6 });
-      urbanizationDMs(planet).should.equal(NEUTRAL_TL_DM - 2);
+      urbanizationDMs(planet).should.equal(NEUTRAL_TL_DM - 2 - 1); // -1: a benign world
     });
 
     it('DM +2 when non-agricultural (atmosphere <=3, hydrographics <=3, population >= 6)', function () {
@@ -172,7 +179,7 @@ describe('urbanizationDMs', function () {
 
   describe('combined DMs', function () {
     it('sums every applicable DM independently', function () {
-      // pcr=1 (-2), TL=3 (minimal -1, bracket -1 = -2), size=0 (+2),
+      // pcr=1 (-2), TL=3 (-1), size=0 (+2),
       // population=9 (+2), government=0 (-2), lawLevel=9 (+1),
       // non-agricultural via atmosphere=2/hydrographics=2/population=9 (+2)
       const planet = buildPlanet({
@@ -185,7 +192,40 @@ describe('urbanizationDMs', function () {
         atmosphere: 2,
         hydrographics: 2,
       });
-      urbanizationDMs(planet).should.equal(1);
+      urbanizationDMs(planet).should.equal(2);
     });
+  });
+});
+
+// WBH 151 - "A minimum value will supersede a conflicting maximum value."
+describe('assignUrbanizationPercentage limits', function () {
+  beforeEach(clearCache);
+  afterEach(clearCache);
+
+  for (const [population, minimum] of [
+    [9, 19],
+    [10, 51],
+  ])
+    it(`keeps population ${population} at its minimum at TL 2`, function () {
+      for (let i = 0; i < 300; i++) {
+        const planet = buildPlanet({ population, techLevel: 2 });
+        assignUrbanizationPercentage(planet);
+        planet.population.urbanizationPercentage.should.be.within(minimum, minimum + 7);
+      }
+    });
+
+  it('applies the minimum after the maximum', function () {
+    ROLL_CACHE.push(6, 6, 1, 6); // 2D for 100%, maximum 20+1, minimum 18+6
+    const planet = buildPlanet({ population: 9, techLevel: 2, pcr: 9 });
+    assignUrbanizationPercentage(planet);
+    planet.population.urbanizationPercentage.should.equal(24);
+  });
+
+  it('still holds a smaller population to the maximum', function () {
+    for (let i = 0; i < 300; i++) {
+      const planet = buildPlanet({ population: 8, techLevel: 2, pcr: 9 });
+      assignUrbanizationPercentage(planet);
+      planet.population.urbanizationPercentage.should.be.at.most(26);
+    }
   });
 });

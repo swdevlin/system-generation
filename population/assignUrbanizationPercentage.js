@@ -1,4 +1,5 @@
 const { d2, d3, d6, twoD6 } = require('../dice');
+const TechLevelGenerator = require('../techLevel/TechLevelGenerator');
 const { isAgricultural, isNonAgricultural } = require('../economics/assignTradeCodes');
 
 const urbanizationDMs = (planet) => {
@@ -8,7 +9,8 @@ const urbanizationDMs = (planet) => {
   if (pcr <= 2) dm += -3 + pcr;
   else if (pcr >= 7) dm += -6 + pcr;
 
-  if (planet.techLevel.code >= 0 && planet.techLevel.code <= 3) dm -= 1;
+  // WBH 151 - the minimal sustainable TL of the environment (WBH 175), not the world's own TL.
+  if (TechLevelGenerator.environmentMinTechLevel(planet) <= 3) dm -= 1;
 
   if (planet.size === 0) dm += 2;
 
@@ -53,10 +55,6 @@ const assignUrbanizationPercentage = (planet) => {
   const roll = twoD6() + urbanizationDMs(planet);
   let result = basePercentage(roll);
 
-  // Minimums
-  if (planet.population.code === 9) result = Math.max(result, 18 + d6());
-  else if (planet.population.code >= 10) result = Math.max(result, 50 + d6());
-
   // Maximums — collect all applicable, take most restrictive
   const maxValues = [];
   if (planet.techLevel.code <= 2) maxValues.push(20 + d6());
@@ -67,6 +65,10 @@ const assignUrbanizationPercentage = (planet) => {
   if (isAgricultural(planet)) maxValues.push(90 + d6());
 
   if (maxValues.length > 0) result = Math.min(result, Math.min(...maxValues));
+
+  // WBH 151 - "A minimum value will supersede a conflicting maximum value", so it goes last.
+  if (planet.population.code === 9) result = Math.max(result, 18 + d6());
+  else if (planet.population.code >= 10) result = Math.max(result, 50 + d6());
 
   planet.population.urbanizationPercentage = result;
 };
