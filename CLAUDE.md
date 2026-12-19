@@ -80,7 +80,7 @@ in turn:
 - `TerrestrialPlanet` - Worlds with atmosphere, population, tech level
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
 - `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector`,
-  `HydrographicsGenerator`, `SolarDayGenerator` - the generator-class
+  `HydrographicsGenerator`, `SolarDayGenerator`, `CultureGenerator` - the generator-class
   pattern the System Flexibility section below asks for; follow these when adding one
 
 ### Output
@@ -108,7 +108,7 @@ None. The service is stateless and holds nothing between requests.
 | `/orbit_mechanics` | POST | `{ primaryStar }` - recomputes orbital positions in place |
 | `/uwp` | POST | `{ uwp, orbit, star, system?, populationDigit? }` - expands a UWP string into a full world |
 | `/social_characteristics` | POST | `{ system, population, government, lawLevel, techLevel, mainWorldCriteria, allowCaptiveGovernment, starport }` |
-| `/culture` | POST | `{ planet }` - needs `planet.population` and `planet.government` |
+| `/culture` | POST | `{ planet }` - re-rolls culture and government details (see below) |
 | `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial }` |
 
 Routers validate up front and return `400` with `{ error }` on bad input. Follow that
@@ -145,6 +145,25 @@ unpopulated world gets its physical data and trade codes and nothing social, exa
 `system.gasGiants` and `system.planetoidBelts` must be non-negative integers and
 `system.bases` an array, or the route returns `400`. `POST /uwp` still takes no
 `stellarTidalLocking` and stays unrestricted.
+
+## POST /culture
+
+Re-rolls the eight WBH 181-184 cultural traits of a world the caller already holds, and
+returns the whole `planet`. It needs `population.code`, `government.code`, `lawLevel.code`,
+`techLevel.code`, `starPort` and, for a populated world, `population.concentrationRating`.
+`starport` is accepted as an alias of `starPort`; sending both with different values is a
+`400`, as is an unknown class.
+
+Two effects a caller has to know about:
+- It also **re-rolls the government details** - `government.centralisation`, `authority` and
+  `structure` are overwritten. This is deliberate.
+- It does **not** recompute economics. `economics.efficiency` (progressiveness,
+  expansionism) and `economics.tariffs` (xenophilia) read culture, so values the caller
+  already holds still reflect the old traits.
+
+A world with `population.code` 0 gets 0 for every trait (WBH 181) and its government is left
+alone. The traits are plain numbers; the `DXUS-CPEM` profile string is left for the client to
+build. The rules live in `population/CultureGenerator.js`.
 
 ## Subsector Definition Format
 
