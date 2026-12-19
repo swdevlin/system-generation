@@ -80,12 +80,18 @@ in turn:
 - `TerrestrialPlanet` - Worlds with atmosphere, population, tech level
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
 - `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector`,
-  `HydrographicsGenerator`, `SolarDayGenerator`, `CultureGenerator` - the generator-class
-  pattern the System Flexibility section below asks for; follow these when adding one
+  `HydrographicsGenerator`, `SolarDayGenerator`, `CultureGenerator`,
+  `EconomicsGenerator` - the generator-class pattern the System Flexibility section
+  below asks for; follow these when adding one
 
 ### Output
 JSON response bodies only, serialised through `utils/toJSON.js`. The service writes nothing
 to disk except the Winston logs in `logs/`.
+
+References between bodies are serialised as orbit sequence strings, never as a copy of the
+body: `tidalLockTarget` on any body, and `belt` on a planetoid belt object, are resolved at
+the end of `generateStarSystem`. `POST /uwp` assigns no orbit sequences; it nests the objects
+in the belt's `significantBodies` and leaves their `belt` as `null`.
 
 `SolarSystem` still carries `systemMap()` (an SVG schematic) and `travelGrid()` (an HTML
 table), but no route returns them; the calls that wrote them to disk are commented out in
@@ -142,9 +148,28 @@ unpopulated world gets its physical data and trade codes and nothing social, exa
 }
 ```
 
+For a planetoid belt UWP, `system.planetoidBelts` is still the count for the whole system:
+the belt being expanded is taken off it when the resource factor is worked out.
+
 `system.gasGiants` and `system.planetoidBelts` must be non-negative integers and
 `system.bases` an array, or the route returns `400`. `POST /uwp` still takes no
 `stellarTidalLocking` and stays unrestricted.
+
+## Economics
+
+`economics/EconomicsGenerator.js` owns WBH 186-193 and is the only writer of
+`planet.economics`. It starts from the world's `resourceRating` and reads the culture traits
+and the census, so it runs after all three. `SolarSystem.assignPopulationDetails` takes the
+main world first because WBH 193 caps every other world's importance at the main world's.
+
+`POST /social_characteristics` reads the optional `gasGiants`, `planetoidBelts` and `bases`
+of its posted `system` under the same rules as `POST /uwp`: absent counts as none, a bad
+value is a `400`.
+
+`tariffs` is `{ regime, rate }`. A `foreign_polity` or `class_goods` tariff also has
+`rateRegime`, the row its second roll landed on. `rate` is `null` for `free_trade` and for
+`varying`, which the book rolls per trade good. The economic profile string is left for the
+client to build.
 
 ## POST /culture
 
@@ -306,6 +331,7 @@ Changes from World Builder's Handbook (documented in README.md - keep the two in
   when it refuses the winning case the remaining cases are still tried instead of being
   lost with it - a deliberate extension of the WBH 106 highest-DM rule. See the Stellar
   Tidal Locking section above.
+- The inequality rating is limited to 0-100, where the book gives no cap
 
 Comments in the rule code cite the handbook page they implement (`// WBH 27`). Keep that
 up when touching generators - it is how a rule gets checked against the book later.

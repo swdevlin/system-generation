@@ -170,6 +170,19 @@ the source of heat, not its gas giant primary, the length of the gas giant's yea
 is considered instead". A moon locked 1:1 to its planet therefore has a finite
 solar day - the synodic month - and not a permanent one.
 
+Economics follows the World Builder's Handbook (pages 186-193), with these readings:
+- The inequality rating is limited to 0-100. The book defines 0 as everyone having
+  an equal share and 100 as one person having everything, and says no society is
+  likely to reach either, but gives no cap. The formula can pass both ends on an
+  extreme world, and a rating over 100 would make the development score negative.
+- A world whose resource depletion takes it below 2 counts as 2, and the gas giants
+  and planetoid belts are then added only at TL8+, the level at which the book makes
+  them available. A planetoid belt main world does not count itself among them.
+- A `varying` tariff carries no rate, because the book rolls 1D x 1D% separately for
+  each type of trade good.
+- The tariff DM for interstellar polity policy (DM-6 in the Third Imperium) is left to
+  the Referee and is not applied.
+
 ### Far Future Enterprises license
 
 The Traveller game in all forms is owned by Far Future Enterprises. Copyright 1977 - 2023 Far Future Enterprises.

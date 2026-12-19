@@ -240,6 +240,7 @@ describe('POST /uwp population details', function () {
       res.body.population.censusPopulation.should.be.a('number').and.be.greaterThan(0);
       res.body.population.concentrationRating.should.be.a('number');
       res.body.economics.should.be.an('object');
+      res.body.tradeCodes.should.deep.equal(['As', 'Na', 'Ni', 'Va']);
     });
   });
 

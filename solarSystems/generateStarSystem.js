@@ -77,6 +77,7 @@ const generateStarSystem = (definition, subsector, row, col) => {
   solarSystem.assignOrbitSequences();
   solarSystem.assignSolarDays();
   solarSystem.resolveTidalLockTargets();
+  solarSystem.resolveBeltReferences();
 
   if (definition?.allegiance) solarSystem.allegiance = definition.allegiance;
 

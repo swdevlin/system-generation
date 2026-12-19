@@ -694,18 +694,18 @@ class SolarSystem {
   }
 
   assignPopulationDetails() {
-    for (const star of this.stars) {
-      for (const stellarObject of star.stellarObjects) {
-        if (stellarObject.population?.code > 0) {
-          applyPopulationDetails(star, stellarObject, this);
-        }
-        for (const moon of stellarObject.moons ?? []) {
-          if (moon.population?.code > 0) {
-            applyPopulationDetails(star, moon, this);
-          }
-        }
-      }
-    }
+    const populated = [];
+    for (const star of this.stars)
+      for (const stellarObject of star.stellarObjects)
+        for (const world of [stellarObject, ...(stellarObject.moons ?? [])])
+          if (world.population?.code > 0) populated.push({ star, world });
+
+    // WBH 193 - the main world goes first, because its importance is the ceiling for every
+    // other world in the system.
+    const { mainWorld } = this;
+    populated.sort((a, b) => (b.world === mainWorld) - (a.world === mainWorld));
+
+    for (const { star, world } of populated) applyPopulationDetails(star, world, this);
   }
 
   assignBases() {
@@ -735,6 +735,16 @@ class SolarSystem {
             moon.tidalLockTarget = moon.tidalLockTarget.orbitSequence ?? null;
         }
       }
+  }
+
+  // A planetoid holds its belt as a live reference, which the orbit sequence pass groups by.
+  // Serialised, that would repeat the whole belt inside every planetoid, so once the
+  // sequences exist it becomes the belt's orbit sequence, as tidalLockTarget does above.
+  resolveBeltReferences() {
+    for (const star of this.stars)
+      for (const stellarObject of star.stellarObjects)
+        if (stellarObject.orbitType === ORBIT_TYPES.PLANETOID_BELT_OBJECT)
+          stellarObject.belt = stellarObject.belt?.orbitSequence ?? null;
   }
 
   assignBiomass() {
@@ -1208,13 +1218,18 @@ class SolarSystem {
 
   assignTradeCodes() {
     for (const star of this.stars)
-      for (const stellarObject of star.stellarObjects)
+      for (const stellarObject of star.stellarObjects) {
         if (
-          [ORBIT_TYPES.TERRESTRIAL, ORBIT_TYPES.PLANETOID_BELT_OBJECT].includes(
-            stellarObject.orbitType
-          )
+          [
+            ORBIT_TYPES.TERRESTRIAL,
+            ORBIT_TYPES.PLANETOID_BELT,
+            ORBIT_TYPES.PLANETOID_BELT_OBJECT,
+          ].includes(stellarObject.orbitType)
         )
           assignTradeCodes(stellarObject);
+
+        for (const moon of stellarObject.moons ?? []) if (moon.size !== 'R') assignTradeCodes(moon);
+      }
   }
 }
 

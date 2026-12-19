@@ -498,3 +498,24 @@ describe('POST /social_characteristics', function () {
     });
   });
 });
+describe('POST /social_characteristics system counts', function () {
+  for (const field of ['gasGiants', 'planetoidBelts'])
+    it(`rejects a system.${field} that is not a non-negative integer`, function () {
+      return post({ system: { ...makeSystem(), [field]: -1 }, population: {} }).then((res) => {
+        res.should.have.status(400);
+        res.body.error.should.match(new RegExp(field));
+      });
+    });
+
+  it('counts missing gas giants and belts as none instead of returning null economics', function () {
+    return post({
+      system: makeSystem(),
+      population: { min: 7, max: 7 },
+      techLevel: { min: 10 },
+    }).then((res) => {
+      res.should.have.status(200);
+      for (const field of ['resourceFactor', 'resourceUnits', 'perCapitaGWP', 'totalGWP', 'developmentScore'])
+        res.body.world.economics[field].should.be.a('number');
+    });
+  });
+});
