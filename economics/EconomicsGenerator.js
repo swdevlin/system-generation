@@ -103,7 +103,10 @@ class EconomicsGenerator {
     if (isIndustrial(planet)) importance += 1;
     if (isRich(planet)) importance += 1;
 
-    if ((starSystem.bases?.length ?? 0) >= 2) importance += 1;
+    // "The presence of a corsair base does not count as a basis for importance calculations"
+    const bases = starSystem.bases ?? [];
+    if (bases.filter((base) => base !== 'C').length >= 2) importance += 1;
+    if (bases.includes('W')) importance += 1; // X-boat waystation
 
     // WBH 193 - "A secondary world can never have a higher importance than the mainworld".
     // The main world has to have been through here first; see

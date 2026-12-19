@@ -27,7 +27,10 @@ const assignMoonSocialCharacteristics = (star, moon, {
   if (nativeTech) {
     TechLevelGenerator.computeNativeTechLevel(star, moon, { max: maxNativeSophontTechLevel });
   } else {
-    TechLevelGenerator.computeTechLevel(moon, { min: 1, max: maxNativeSophontTechLevel });
+    TechLevelGenerator.computeTechLevel(moon, {
+      max: maxNativeSophontTechLevel,
+      starportPending: true,
+    });
   }
 
   assignNativeSophontStarport(moon);

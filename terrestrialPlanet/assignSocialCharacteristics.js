@@ -33,7 +33,10 @@ const assignSocialCharacteristics = (star, planet, {
   if (nativeTech) {
     TechLevelGenerator.computeNativeTechLevel(star, planet, { max: maxNativeSophontTechLevel });
   } else {
-    TechLevelGenerator.computeTechLevel(planet, { min: 1, max: maxNativeSophontTechLevel });
+    TechLevelGenerator.computeTechLevel(planet, {
+      max: maxNativeSophontTechLevel,
+      starportPending: true,
+    });
   }
 
   assignNativeSophontStarport(planet);

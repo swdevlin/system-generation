@@ -90,6 +90,10 @@ const generateStarSystem = (definition, subsector, row, col) => {
     solarSystem.assignMainWorldSocialCharacteristics(zone);
   }
 
+  // Every populated main world gets its bases here, including one whose UWP was defined and
+  // one that only has a native population. Importance reads them, so this comes first.
+  if (solarSystem.mainWorld?.population.code > 0) solarSystem.assignBases();
+
   solarSystem.assignPopulationDetails();
   solarSystem.assignTradeCodes();
 

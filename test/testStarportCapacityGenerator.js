@@ -263,6 +263,9 @@ describe('StarportCapacityGenerator.assign', function () {
       highport: null,
       downport: 0,
       internalBayCapacity: 0,
+      downportBayCapacity: 0,
+      trafficImportance: 0,
+      expectedWeeklyTraffic: 5,
       shipyardCapability: 'none',
       shipyardBuildCapacity: null,
       annualShipyardOutput: null,
@@ -366,30 +369,30 @@ describe('StarportCapacityGenerator.yardBuildCapacity', function () {
   it('computes class C capacity using a 1D-3 roll', function () {
     planet.techLevel.code = 10; // DM 0
     planet.population.code = 7;
-    planet.population.censusPopulation = 15000;
+    planet.population.censusPopulation = 100000;
     planet.economics = { efficiency: 2, infrastructure: 3 };
     ROLL_CACHE.push(5); // 1D-3 = 2
-    // (2 + 3 + 2 + 0) * (15,000 / 15,000) = 7
+    // (2 + 3 + 2 + 0) * (100,000 / 100,000) = 7
     StarportCapacityGenerator.classCYardBuildCapacity(planet).should.equal(100);
   });
 
   it('returns null when class C capacity is clearly negative', function () {
     planet.techLevel.code = 5; // DM -4
     planet.population.code = 5; // non-industrial, DM -2
-    planet.population.censusPopulation = 15000;
+    planet.population.censusPopulation = 100000;
     planet.economics = { efficiency: -5, infrastructure: -140 };
     ROLL_CACHE.push(1); // 1D-3 = -2
-    // (-5 - 140 - 2 - 6) * (15,000 / 15,000) = -153
+    // (-5 - 140 - 2 - 6) * (100,000 / 100,000) = -153
     (StarportCapacityGenerator.classCYardBuildCapacity(planet) === null).should.equal(true);
   });
 
   it('returns null, not 0, when a small negative raw capacity would round up to exactly 0', function () {
     planet.techLevel.code = 10; // DM 0
     planet.population.code = 7; // neutral for industry DM
-    planet.population.censusPopulation = 15000;
+    planet.population.censusPopulation = 100000;
     planet.economics = { efficiency: 0, infrastructure: -47 };
     ROLL_CACHE.push(1); // 1D-3 = -2
-    // (0 - 47 - 2 + 0) * (15,000 / 15,000) = -49 -> would round up to 0,
+    // (0 - 47 - 2 + 0) * (100,000 / 100,000) = -49 -> would round up to 0,
     // which must not be mistaken for a working 0-ton shipyard
     (StarportCapacityGenerator.classCYardBuildCapacity(planet) === null).should.equal(true);
   });
@@ -397,10 +400,10 @@ describe('StarportCapacityGenerator.yardBuildCapacity', function () {
   it('returns null, not 0, for an exact 0 raw capacity', function () {
     planet.techLevel.code = 10; // DM 0
     planet.population.code = 7; // neutral for industry DM
-    planet.population.censusPopulation = 15000;
+    planet.population.censusPopulation = 100000;
     planet.economics = { efficiency: 2, infrastructure: 0 };
     ROLL_CACHE.push(1); // 1D-3 = -2
-    // (2 + 0 - 2 + 0) * (15,000 / 15,000) = 0
+    // (2 + 0 - 2 + 0) * (100,000 / 100,000) = 0
     (StarportCapacityGenerator.classCYardBuildCapacity(planet) === null).should.equal(true);
   });
 

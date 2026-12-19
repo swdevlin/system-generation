@@ -683,8 +683,6 @@ class SolarSystem {
 
     mainWorld.starPort = determineStarport(mainWorld);
 
-    this.assignBases();
-
     TechLevelGenerator.computeTechLevel(mainWorld, {
       min: populated.minTechLevel,
       max: populated.maxTechLevel,

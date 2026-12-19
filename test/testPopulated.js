@@ -26,8 +26,9 @@ describe('Populated', function () {
   describe('boolean true', function () {
     it('returns a zone with all defaults', function () {
       const zone = new Populated(true).getAllegiance(0, 0);
-      zone.minTechLevel.should.equal(0);
-      zone.maxTechLevel.should.equal(16);
+      // No tech level limit, so the roll and its DMs are used as they are.
+      (zone.minTechLevel === null).should.be.true;
+      (zone.maxTechLevel === null).should.be.true;
       zone.minLawLevel.should.equal(0);
       zone.maxLawLevel.should.equal(16);
       zone.minPopulationCode.should.equal(0);
@@ -40,8 +41,9 @@ describe('Populated', function () {
   describe('empty object', function () {
     it('returns a zone with all defaults', function () {
       const zone = new Populated({}).getAllegiance(0, 0);
-      zone.minTechLevel.should.equal(0);
-      zone.maxTechLevel.should.equal(16);
+      // No tech level limit, so the roll and its DMs are used as they are.
+      (zone.minTechLevel === null).should.be.true;
+      (zone.maxTechLevel === null).should.be.true;
       zone.minLawLevel.should.equal(0);
       zone.maxLawLevel.should.equal(16);
       zone.minPopulationCode.should.equal(0);
@@ -55,7 +57,13 @@ describe('Populated', function () {
     it('uses provided minTechLevel and defaults the rest', function () {
       const zone = new Populated({ minTechLevel: 5 }).getAllegiance(0, 0);
       zone.minTechLevel.should.equal(5);
-      zone.maxTechLevel.should.equal(16);
+      (zone.maxTechLevel === null).should.be.true;
+    });
+
+    it('keeps an explicit tech level limit of 0', function () {
+      const zone = new Populated({ minTechLevel: 0, maxTechLevel: 0 }).getAllegiance(0, 0);
+      zone.minTechLevel.should.equal(0);
+      zone.maxTechLevel.should.equal(0);
     });
 
     it('uses provided maxTechLevel', function () {

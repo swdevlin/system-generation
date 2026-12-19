@@ -95,16 +95,26 @@ readings worth stating:
   sulphur and magma for very hot worlds, which the book mentions but does not
   tabulate.
 
+A main world's tech level is the book's 1D + DMs (page 172), capped at 16 unless a
+maximum is given. Giving both a minimum and a maximum asks for a band instead: the
+roll is spread over all of it, whatever the DMs.
+
 Starport docking capacity (highport/downport total capacity, internal bay
 capacity, shipyard build capability) follows the World Builder's Handbook
-formulas, with two simplifications where the book leaves the result up to
-the Referee or gives no numeric formula:
+formulas, with these readings where the book leaves the result up to the Referee
+or contradicts itself:
 - When a world has a highport, its downport capacity defaults to 1D x 10% of
   the highport's capacity, rather than the book's alternative of manually
   splitting the capacity between the two.
-- Shipyard build capability is stored as a qualitative category
-  (`starships`/`spacecraft`/`smallCraft`/`none`) rather than a tonnage
-  figure, since the book doesn't give a build-capacity formula.
+- Class C shipyard build capacity divides by 100,000. The formula on page 199 prints
+  15,000, but both worked examples on page 200 use 100,000, and 15,000 would let a
+  class C yard outbuild a class B one.
+- A starport with no population is never better than class E. The book says "usually".
+- Corsair bases are never rolled, because the book ties them to how well the region is
+  patrolled. One that is supplied (`C`) does not count toward importance, and a supplied
+  X-boat waystation (`W`) adds one.
+- The frontier DMs to starport class and to expected traffic are the Referee's and are
+  not applied.
 
 Synchronous rotation relative to a star is a referee option. WBH 105-107 lets any
 world fall into a 1:1 resonance with the star it orbits, which turns it into a

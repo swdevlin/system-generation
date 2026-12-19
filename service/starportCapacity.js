@@ -22,6 +22,7 @@ function validateRequest(req, res, next) {
     efficiency,
     infrastructure,
     techLevel,
+    worldTradeNumber,
     industrial,
   } = req.body;
 
@@ -46,6 +47,11 @@ function validateRequest(req, res, next) {
   if (!Number.isInteger(techLevel) || techLevel < 0)
     return res.status(400).json({ error: 'techLevel must be a non-negative integer' });
 
+  // Optional: WBH 197 moves the expected traffic by it, and a caller may not have one.
+  if (worldTradeNumber !== undefined && worldTradeNumber !== null)
+    if (!Number.isInteger(worldTradeNumber) || worldTradeNumber < 0)
+      return res.status(400).json({ error: 'worldTradeNumber must be a non-negative integer' });
+
   if (typeof industrial !== 'boolean')
     return res.status(400).json({ error: 'industrial must be a boolean' });
 
@@ -61,13 +67,14 @@ router.post('/', validateRequest, (req, res) => {
     efficiency,
     infrastructure,
     techLevel,
+    worldTradeNumber,
     industrial,
   } = req.body;
 
   const planet = {
     starPort,
     population: { code: populationCode, censusPopulation },
-    economics: { importance, efficiency, infrastructure },
+    economics: { importance, efficiency, infrastructure, worldTradeNumber },
     techLevel: { code: techLevel },
     atmosphere: {
       code: industrial ? INDUSTRIAL_ATMOSPHERE_CODE : NON_INDUSTRIAL_ATMOSPHERE_CODE,

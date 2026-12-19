@@ -81,8 +81,8 @@ in turn:
 - `GasGiant` / `PlanetoidBelt` - Other orbital bodies
 - `CompanionStarGenerator`, `StarAgeGenerator`, `MainWorldSelector`,
   `HydrographicsGenerator`, `SolarDayGenerator`, `CultureGenerator`,
-  `EconomicsGenerator` - the generator-class pattern the System Flexibility section
-  below asks for; follow these when adding one
+  `EconomicsGenerator`, `StarportGenerator` - the generator-class pattern the System
+  Flexibility section below asks for; follow these when adding one
 
 ### Output
 JSON response bodies only, serialised through `utils/toJSON.js`. The service writes nothing
@@ -115,7 +115,7 @@ None. The service is stateless and holds nothing between requests.
 | `/uwp` | POST | `{ uwp, orbit, star, system?, populationDigit? }` - expands a UWP string into a full world |
 | `/social_characteristics` | POST | `{ system, population, government, lawLevel, techLevel, mainWorldCriteria, allowCaptiveGovernment, starport }` |
 | `/culture` | POST | `{ planet }` - re-rolls culture and government details (see below) |
-| `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial }` |
+| `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial, worldTradeNumber? }` |
 
 Routers validate up front and return `400` with `{ error }` on bad input. Follow that
 pattern for new routes rather than letting a domain exception escape.
@@ -170,6 +170,34 @@ value is a `400`.
 `rateRegime`, the row its second roll landed on. `rate` is `null` for `free_trade` and for
 `varying`, which the book rolls per trade good. The economic profile string is left for the
 client to build.
+
+## Starports
+
+`starPort` is the field every world carries and the only one domain code may read.
+`POST /social_characteristics` also writes a lowercase `starport` copy for API clients.
+
+`starport/StarportGenerator.js` rolls the class and the bases (WBH 193-194);
+`starportCapacity/StarportCapacityGenerator.js` works out `starportCapacity` (WBH 197-199),
+after economics. A main world's starport is rolled before its tech level, which takes a DM
+from it. A native population is the other way round, so its tech level is computed with
+`starportPending` to keep the placeholder class X of a new planet out of the DMs.
+
+Bases are codes on the system: `N` naval, `S` scout, `M` military, and from a caller only `C`
+corsair and `W` waystation. `generateStarSystem` rolls them for every populated main world
+unless the definition gives `bases`.
+
+In `starportCapacity`, `trafficImportance` is the importance adjusted for traffic, the figure
+the book's starport profile ends with, and `expectedWeeklyTraffic` is the ships per week it
+gives. `internalBayCapacity` is the highport's and `downportBayCapacity` the downport's.
+
+## Tech Level Limits
+
+`populated.minTechLevel` / `maxTechLevel` and the `techLevel` of `/social_characteristics` go
+to `TechLevelGenerator.computeTechLevel`. With neither or only one, the tech level is the
+book's 1D + DMs (WBH 172) held to that limit, and to 16 when there is no maximum. With both,
+the roll is stretched over the whole band and the DMs no longer decide where it falls. So an
+unset limit has to stay `null`: filling in a default range cancels every DM. The environment
+minimum wins over any maximum.
 
 ## POST /culture
 
@@ -322,8 +350,8 @@ Changes from World Builder's Handbook (documented in README.md - keep the two in
   primary, so a companion's chance follows the star it actually orbits
 - A Sibling of an M-type star clamps at subtype 9 instead of carrying into a cooler type,
   because M is the coolest fusing type and the book names no target
-- Starport docking capacity takes two simplifications where the book leaves the result to
-  the Referee
+- Starport class, bases and capacity take several readings where the book leaves the result
+  to the Referee or contradicts itself, including a class C shipyard divisor of 100,000
 - `solarDay` publishes the absolute value of WBH 104's solar day, which the book lets go
   negative; a 1:1 stellar lock reports `null` rather than an infinity. See the Solar Day
   section below
