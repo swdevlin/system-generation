@@ -22,6 +22,18 @@ class CultureGenerator {
   // WBH 181 - "inhabited worlds will have a minimum value of 1 for each trait"
   static MINIMUM = 1;
 
+  // The highest each trait can reach: 12 on the dice plus every DM that can apply together.
+  static MAXIMUMS = {
+    diversity: 20,
+    xenophilia: 17,
+    uniqueness: 18,
+    symbology: 21,
+    cohesion: 22,
+    progressiveness: 18,
+    expansionism: 18,
+    militancy: 20,
+  };
+
   static assign(planet) {
     const { population } = planet;
 
@@ -31,10 +43,15 @@ class CultureGenerator {
       return;
     }
 
-    for (const trait of CultureGenerator.TRAITS) {
-      const roll = twoD6() + CultureGenerator[`${trait}DMs`](planet);
-      population[trait] = Math.max(roll, CultureGenerator.MINIMUM);
-    }
+    // A trait the definition pins is used as it stands, and the DMs of later traits read it.
+    const pinned = planet.cultureFromDefinition ?? {};
+    for (const trait of CultureGenerator.TRAITS)
+      population[trait] = pinned[trait] ?? CultureGenerator.rollTrait(planet, trait);
+  }
+
+  static rollTrait(planet, trait) {
+    const roll = twoD6() + CultureGenerator[`${trait}DMs`](planet);
+    return Math.max(roll, CultureGenerator.MINIMUM);
   }
 
   // WBH 181

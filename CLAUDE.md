@@ -278,6 +278,35 @@ with `class` separate; `class: "giant"` rolls a giant class instead of naming on
 defaults to `V`. Anomalies take a bare code as the whole `type` and no class or subtype:
 `D`, `BD`, `BH`, `PSR`, `NS`, `SC`, `AN`, `NB`, `PS`. See `stars/predefinedClassification.js`.
 
+### Pinned economics and culture
+
+Any world a hex definition names - `counts.mainWorld`, its own or a star's `mainWorld`, an entry in
+`bodies`, or an entry in a body's `moons` - may carry `economics` and `culture` next to its
+`uwp`:
+
+```jsonc
+{
+  "uwp": "A646930-D",
+  "populationDigit": 8,
+  "economics": { "importance": 5, "efficiency": 1, "tariffs": { "regime": "high", "rate": 35 } },
+  "culture": { "diversity": 4, "cohesion": 12 }
+}
+```
+
+- `economics` takes any value `EconomicsGenerator` writes, and `culture` any of
+  `CultureGenerator.TRAITS`. Each is optional, and what is left out is rolled as usual.
+- A pinned value is used as it stands and later values are worked out from it. Nothing is
+  worked backwards, so pinned values can disagree with each other. A pinned importance is not
+  held to the main world's.
+- A tariff `regime` without a `rate` has the rate rolled. `free_trade` and `varying` take none.
+- An unpopulated world ignores both.
+
+`StellarObject.setSocialDefinition` holds the input until the social pass, and `toJSON` does
+not export it. `service/validateSocialDefinition.js` returns a `400` for a bad value or an
+unknown name. All values are the World Builder's Handbook's: converting from another edition,
+such as the T5 extensions, is the caller's job. `POST /uwp` and `POST /social_characteristics`
+do not take them.
+
 ## Stellar Tidal Locking
 
 `stellarTidalLocking` is an optional referee option that forbids a world falling into a

@@ -62,25 +62,52 @@ class EconomicsGenerator {
     X: [0, 0, -5, -6, -7, -8, -9, -10],
   };
 
+  // WBH 191, Tariff Rates: the regimes with a rate of their own, and the roll that gives it.
+  static TARIFF_RATE_ROLLS = {
+    low: () => d6(),
+    moderate: () => twoD6(),
+    high: () => twoD6() * 5,
+    extreme: () => twoD6() * 10,
+    prohibitive: () => twoD6() * 20,
+  };
+
+  // Tariffs on some trade only. The rate comes from a second roll on the table.
+  static LIMITED_TARIFF_REGIMES = ['foreign_polity', 'class_goods'];
+
+  // No single rate: nothing is charged, or the book rolls for each type of trade good.
+  static RATELESS_TARIFF_REGIMES = ['free_trade', 'varying'];
+
+  static TARIFF_REGIMES = [
+    ...this.RATELESS_TARIFF_REGIMES,
+    ...this.LIMITED_TARIFF_REGIMES,
+    ...Object.keys(this.TARIFF_RATE_ROLLS),
+  ];
+
+  // A value the definition pins is used as it stands, and the ones after it are worked out
+  // from it. Nothing is worked backwards, so pinned values need not agree with each other.
   static assign(starSystem, planet) {
+    const pinned = planet.economicsFromDefinition ?? {};
     const economics = {};
     planet.economics = economics;
 
-    economics.importance = this.importance(starSystem, planet);
-    economics.resourceFactor = this.resourceFactor(starSystem, planet);
-    economics.labourFactor = this.labourFactor(planet);
-    economics.infrastructure = this.infrastructure(planet);
-    economics.efficiency = this.efficiency(planet);
-    economics.resourceUnits = this.resourceUnits(economics);
-    economics.perCapitaGWP = this.perCapitaGWP(planet);
+    economics.importance = pinned.importance ?? this.importance(starSystem, planet);
+    economics.resourceFactor = pinned.resourceFactor ?? this.resourceFactor(starSystem, planet);
+    economics.labourFactor = pinned.labourFactor ?? this.labourFactor(planet);
+    economics.infrastructure = pinned.infrastructure ?? this.infrastructure(planet);
+    economics.efficiency = pinned.efficiency ?? this.efficiency(planet);
+    economics.resourceUnits = pinned.resourceUnits ?? this.resourceUnits(economics);
+    economics.perCapitaGWP = pinned.perCapitaGWP ?? this.perCapitaGWP(planet);
     // WBH 189 - P x 10^code is only for a population known to one digit: "If total world
     // population has been determined to a greater degree of accuracy, then that value
     // should be used".
-    economics.totalGWP = economics.perCapitaGWP * planet.population.censusPopulation;
-    economics.worldTradeNumber = this.worldTradeNumber(planet);
-    economics.inequalityRating = this.inequalityRating(planet);
-    economics.developmentScore = this.developmentScore(economics);
-    economics.tariffs = this.resolveTariffRoll(twoD6() + this.tariffDMs(planet));
+    economics.totalGWP =
+      pinned.totalGWP ?? economics.perCapitaGWP * planet.population.censusPopulation;
+    economics.worldTradeNumber = pinned.worldTradeNumber ?? this.worldTradeNumber(planet);
+    economics.inequalityRating = pinned.inequalityRating ?? this.inequalityRating(planet);
+    economics.developmentScore = pinned.developmentScore ?? this.developmentScore(economics);
+    economics.tariffs = pinned.tariffs
+      ? this.pinnedTariffs(pinned.tariffs)
+      : this.resolveTariffRoll(twoD6() + this.tariffDMs(planet));
   }
 
   // WBH 186
@@ -311,12 +338,26 @@ class EconomicsGenerator {
     if (roll <= 3) return { regime: 'free_trade', rate: null };
     if (roll === 4) return this.limitedTariff('foreign_polity');
     if (roll === 5) return this.limitedTariff('class_goods');
-    if (roll === 6) return { regime: 'low', rate: d6() };
-    if (roll === 7) return { regime: 'moderate', rate: twoD6() };
+    if (roll === 6) return this.ratedTariff('low');
+    if (roll === 7) return this.ratedTariff('moderate');
     if (roll <= 9) return { regime: 'varying', rate: null };
-    if (roll <= 11) return { regime: 'high', rate: twoD6() * 5 };
-    if (roll <= 13) return { regime: 'extreme', rate: twoD6() * 10 };
-    return { regime: 'prohibitive', rate: twoD6() * 20 };
+    if (roll <= 11) return this.ratedTariff('high');
+    if (roll <= 13) return this.ratedTariff('extreme');
+    return this.ratedTariff('prohibitive');
+  }
+
+  static ratedTariff(regime) {
+    return { regime, rate: this.TARIFF_RATE_ROLLS[regime]() };
+  }
+
+  // A definition can pin the regime alone, which leaves the rate to be rolled for it.
+  static pinnedTariffs({ regime, rate }) {
+    if (this.RATELESS_TARIFF_REGIMES.includes(regime)) return { regime, rate: null };
+    if (this.LIMITED_TARIFF_REGIMES.includes(regime))
+      return Number.isFinite(rate)
+        ? { regime, rate, rateRegime: null }
+        : this.limitedTariff(regime);
+    return Number.isFinite(rate) ? { regime, rate } : this.ratedTariff(regime);
   }
 
   // "Roll again with 1D+5, ignoring the DMs". rateRegime is the row that second roll landed

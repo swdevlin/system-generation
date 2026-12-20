@@ -12,6 +12,8 @@ class StellarObject {
     this.buildLog = [];
     this.fromUWP = false;
     this.populationDigit = null;
+    this.economicsFromDefinition = null;
+    this.cultureFromDefinition = null;
     this.hzcoDeviation = 0;
     this.tidalLock = null;
     this.tidalLockTarget = null;
@@ -19,6 +21,14 @@ class StellarObject {
     this.twilightZone = false;
     this.siderealDay = null;
     this.retrograde = false;
+  }
+
+  // The social values a definition pins on this world. They are kept apart from the generated
+  // ones until the social pass: see CultureGenerator and EconomicsGenerator.
+  setSocialDefinition(definition) {
+    this.populationDigit = definition?.populationDigit ?? null;
+    this.economicsFromDefinition = definition?.economics ?? null;
+    this.cultureFromDefinition = definition?.culture ?? null;
   }
 
   setOrbit(star, orbitNumber) {
