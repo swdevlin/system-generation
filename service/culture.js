@@ -4,6 +4,7 @@ const express = require('express');
 const router = express.Router();
 const { assignCulture } = require('../population/assignCulture');
 const { assignGovernmentDetails } = require('../government/assignGovernmentDetails');
+const BalkanisationGenerator = require('../balkanisation/BalkanisationGenerator');
 
 // The starport classes, then the spaceport classes a secondary world can have. Only the
 // former carry a culture DM.
@@ -53,6 +54,9 @@ function validateRequest(req, res, next) {
       .status(400)
       .json({ error: `planet.starPort must be one of: ${VALID_STARPORTS.join(', ')}` });
 
+  const balkanisationError = BalkanisationGenerator.cultureInputError(planet);
+  if (balkanisationError) return res.status(400).json({ error: balkanisationError });
+
   next();
 }
 
@@ -63,7 +67,10 @@ router.post('/', validateRequest, (req, res) => {
 
   assignCulture(planet);
   // Government details belong to a populated world only, as in applyPopulationDetails.
-  if (planet.population.code > 0) assignGovernmentDetails(planet);
+  // A balkanised world has none of its own (WBH 158): its factions do, and keep them.
+  if (BalkanisationGenerator.applies(planet)) {
+    if (planet.balkanisation) BalkanisationGenerator.assignCulture(planet);
+  } else if (planet.population.code > 0) assignGovernmentDetails(planet);
 
   req.logger.info('Assigned culture', { tenant: req.tenantId });
   res.json({ planet });

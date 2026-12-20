@@ -102,8 +102,12 @@ const isPoor = (planet) => {
 
 const isRich = (planet) => {
   if (planet.atmosphere.code === 6 || planet.atmosphere.code === 8)
-    if (planet.population.code >= 6 && planet.population.code <= 8)
-      if (planet.government.code >= 4 && planet.government.code <= 9) return true;
+    if (planet.population.code >= 6 && planet.population.code <= 8) {
+      // WBH 189 - trade codes "apply world-wide", so a faction of a balkanised world has the
+      // world's whatever its own government is. See balkanisation/FactionWorldView.js.
+      const government = planet.worldGovernmentCode ?? planet.government.code;
+      if (government >= 4 && government <= 9) return true;
+    }
 
   return false;
 };

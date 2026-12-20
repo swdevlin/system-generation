@@ -14,6 +14,8 @@ class StellarObject {
     this.populationDigit = null;
     this.economicsFromDefinition = null;
     this.cultureFromDefinition = null;
+    // The factions of a world with Government 7: see BalkanisationGenerator.
+    this.balkanisation = null;
     this.hzcoDeviation = 0;
     this.tidalLock = null;
     this.tidalLockTarget = null;

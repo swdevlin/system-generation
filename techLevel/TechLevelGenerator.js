@@ -370,7 +370,10 @@ class TechLevelGenerator {
   static personalMilitary(planet) {
     let tl = planet.techLevel.manufacturing + this.techLevelModifiers();
 
-    if (planet.government.code === 0 || planet.government.code === 7) tl += 2;
+    // WBH 179 - on a Government 7 world "the DM+2 applies to all nations, regardless of their
+    // local government"
+    if (planet.isBalkanised || planet.government.code === 0 || planet.government.code === 7)
+      tl += 2;
 
     const law = planet.lawLevel.code;
     if (law === 0 || law >= 13) tl += 2;
@@ -400,6 +403,9 @@ class TechLevelGenerator {
         tl += 2;
         break;
     }
+
+    // WBH 179 - applies to every nation of a Government 7 world, on top of its own government's
+    if (planet.isBalkanised) tl += 2;
 
     if (planet.lawLevel.code >= 13) tl += 2;
 
@@ -439,7 +445,8 @@ class TechLevelGenerator {
   static computeTechLevelDetails(planet) {
     if (planet.population.code === 0) return;
     planet.techLevel.highCommonTechLevel = planet.techLevel.code;
-    planet.techLevel.lowCommonTechLevel = this.lowCommonTechLevel(planet);
+    // The nations of a balkanised world have theirs already.
+    planet.techLevel.lowCommonTechLevel ??= this.lowCommonTechLevel(planet);
     this.energy(planet);
     this.electronics(planet);
     this.manufacturing(planet);
