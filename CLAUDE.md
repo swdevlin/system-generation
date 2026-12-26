@@ -68,7 +68,8 @@ in turn:
    - `solarDay/SolarDayGenerator.js` - the WBH 103 sunrise-to-sunrise day, derived from
      the rotation and the period after the tidal lock stage
 3. Assigns social characteristics - `population/`, `government/`, `lawLevel/`,
-   `techLevel/`, `economics/`, `starportCapacity/`
+   `techLevel/`, `economics/`, `starportCapacity/`, and `balkanisation/` on a Government 7
+   world
    - `utils/` - Habitability, resources, biodiversity calculations
 
 ### Key Classes
@@ -115,6 +116,7 @@ None. The service is stateless and holds nothing between requests.
 | `/uwp` | POST | `{ uwp, orbit, star, system?, populationDigit? }` - expands a UWP string into a full world |
 | `/social_characteristics` | POST | `{ system, population, government, lawLevel, techLevel, mainWorldCriteria, allowCaptiveGovernment, starport }` |
 | `/culture` | POST | `{ planet }` - re-rolls culture and government details (see below) |
+| `/factions` | POST | `{ planet, allowCaptiveGovernment? }` - shares out a balkanised world (see below) |
 | `/starport` | POST | `{ starPort, populationCode, censusPopulation, importance, efficiency, infrastructure, techLevel, industrial, worldTradeNumber? }` |
 
 Routers validate up front and return `400` with `{ error }` on bad input. Follow that
@@ -229,6 +231,40 @@ Two effects a caller has to know about:
 A world with `population.code` 0 gets 0 for every trait (WBH 181) and its government is left
 alone. The traits are plain numbers; the `DXUS-CPEM` profile string is left for the client to
 build. The rules live in `population/CultureGenerator.js`.
+
+A Government 7 world has no government details to re-roll. If `planet.balkanisation` is posted,
+the cultures of its factions are rolled as well.
+
+## Balkanisation
+
+The number of nations in a faction is 1D. The book's two optional multipliers (WBH 156) are off
+unless the request carries `x-nation-multiplier-five: true` or `x-nation-multiplier-six: true`.
+`balkanisation/NationMultipliers.js` reads them, and every route that can make a balkanised world
+passes them on as `nationMultipliers`.
+
+`balkanisation/BalkanisationGenerator.js` owns WBH 156-193 for a populated world with Government
+7, and is the only writer of `planet.balkanisation`. Every other world has `null` there.
+
+- A **faction** is a bloc with one government, law level and culture. A **nation** belongs to one
+  and has its own population, common tech levels, major cities and GWP. With the multipliers a world
+  can have hundreds of nations, so a nation holds nothing it shares with its faction.
+- `starportNation` hosts the starport. The world's law level, law details, tech levels and culture
+  are that nation's, and the world's `government` has no `centralisation`, `authority` or
+  `structure`. `worldDiversity` is the diversity rolled before the host's replaced it.
+- The world's `perCapitaGWP` and `inequalityRating` are averages weighted by population. The
+  resource units, WTN and tariffs stay world-wide.
+- The stages run between the world's own passes in `population/applyPopulationDetails.js`,
+  because economics needs the law and tech levels of each faction.
+- `FactionWorldView` lets the ordinary social rules run on a faction or nation. It sets
+  `isBalkanised`, which those rules read for the DMs the book adds on a Government 7 world. Its
+  population code is the world's, except for culture.
+
+`POST /factions` does this for a world the caller already holds, and returns only
+`{ balkanisation }`. It takes what the world has as the starport host's and changes nothing on
+it. It needs `size`, `starPort`, the codes of `atmosphere`, `hydrographics`, `population`,
+`government` (7), `lawLevel` and `techLevel`, and `population.concentrationRating` and
+`censusPopulation`. `population.majorCityPopulations` lets it place the cities. Without
+`resourceFactor`, `infrastructure` and `efficiency` in `economics`, the factions get no economics.
 
 ## Subsector Definition Format
 

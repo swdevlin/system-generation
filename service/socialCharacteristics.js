@@ -3,6 +3,7 @@
 const express = require('express');
 const router = express.Router();
 const { MainWorldSelector, VALID_CRITERIA } = require('../solarSystems/MainWorldSelector');
+const NationMultipliers = require('../balkanisation/NationMultipliers');
 const SocialCharacteristicsAssigner = require('../solarSystems/SocialCharacteristicsAssigner');
 const PostedSystem = require('../solarSystems/PostedSystem');
 
@@ -116,7 +117,9 @@ router.post('/', validateRequest, (req, res) => {
   if (!result) return res.status(422).json({ error: 'No valid main world found for criteria' });
 
   const spec = { population, government, lawLevel, techLevel, allowCaptiveGovernment, starport };
-  const assigner = new SocialCharacteristicsAssigner(result.world, result.star, spec, new PostedSystem(system));
+  const postedSystem = new PostedSystem(system);
+  postedSystem.nationMultipliers = NationMultipliers.fromHeaders(req.headers);
+  const assigner = new SocialCharacteristicsAssigner(result.world, result.star, spec, postedSystem);
   assigner.assign();
 
   req.logger.info('Assigned social characteristics', { tenant: req.tenantId });

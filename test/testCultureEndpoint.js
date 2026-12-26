@@ -122,3 +122,38 @@ describe('POST /culture', function () {
     res.body.error.should.match(/concentrationRating/);
   });
 });
+
+describe('POST /culture on a balkanised world', function () {
+  beforeEach(clearCache);
+  afterEach(clearCache);
+
+  const faction = (designation) => ({
+    designation,
+    population: 9000000,
+    government: { code: 4, centralisation: 'F' },
+    lawLevel: { code: 5 },
+    techLevel: { code: 5 },
+  });
+
+  it('writes no government details to the world', async function () {
+    const res = await post(makePlanet({ government: { code: 7 }, starPort: 'C' }));
+    res.should.have.status(200);
+    res.body.planet.government.should.deep.equal({ code: 7 });
+  });
+
+  it('rolls the culture of each posted faction and leaves its government alone', async function () {
+    const balkanisation = { starportNation: 'I.I', factions: [faction('I'), faction('II')] };
+    const res = await post(makePlanet({ government: { code: 7 }, starPort: 'C', balkanisation }));
+    res.should.have.status(200);
+    for (const { culture, government } of res.body.planet.balkanisation.factions) {
+      culture.should.have.all.keys(TRAITS);
+      government.centralisation.should.equal('F');
+    }
+  });
+
+  it('returns 400 for factions it cannot use', async function () {
+    const balkanisation = { starportNation: 'IX.I', factions: [faction('I')] };
+    const res = await post(makePlanet({ government: { code: 7 }, starPort: 'C', balkanisation }));
+    res.should.have.status(400);
+  });
+});

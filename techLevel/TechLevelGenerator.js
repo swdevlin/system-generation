@@ -246,7 +246,7 @@ class TechLevelGenerator {
     if (isIndustrial(planet)) tl += 1;
 
     if (planet.population.code <= 6) tl -= 1;
-    else if (planet.population.code >= 8) tl += -1;
+    else if (planet.population.code >= 8) tl += 1;
 
     planet.techLevel.manufacturing = this.subTL(
       tl,
@@ -370,11 +370,15 @@ class TechLevelGenerator {
   static personalMilitary(planet) {
     let tl = planet.techLevel.manufacturing + this.techLevelModifiers();
 
-    if (planet.government.code === 0 || planet.government.code === 7) tl += 2;
-    if (planet.lawLevel.code === 0) tl += 2;
-    else if (planet.lawLevel.code === 7) tl += 2;
-    else if (planet.lawLevel.code <= 4) tl += 1;
-    else if (planet.lawLevel.code >= 9 || planet.lawLevel.code <= 12) tl += 1;
+    // WBH 179 - on a Government 7 world "the DM+2 applies to all nations, regardless of their
+    // local government"
+    if (planet.isBalkanised || planet.government.code === 0 || planet.government.code === 7)
+      tl += 2;
+
+    const law = planet.lawLevel.code;
+    if (law === 0 || law >= 13) tl += 2;
+    else if (law <= 4 || law >= 9) tl += 1;
+
     const lowerBound = planet.lawLevel.weaponsAndArmour === 0 ? planet.techLevel.manufacturing : 0;
     planet.techLevel.personalMilitary = this.subTL(
       tl,
@@ -400,11 +404,15 @@ class TechLevelGenerator {
         break;
     }
 
+    // WBH 179 - applies to every nation of a Government 7 world, on top of its own government's
+    if (planet.isBalkanised) tl += 2;
+
     if (planet.lawLevel.code >= 13) tl += 2;
 
     planet.techLevel.heavyMilitary = this.subTL(tl, planet.techLevel.manufacturing, 0, planet);
   }
 
+  // WBH 175 - "All bounds are rounded down"
   static lowCommonTechLevel(planet) {
     let tl = planet.techLevel.code;
     tl += this.techLevelModifiers();
@@ -429,7 +437,7 @@ class TechLevelGenerator {
         break;
     }
 
-    const floor = Math.max(planet.techLevel.code / 2, this.environmentMinTechLevel(planet) - 2);
+    const floor = Math.max(Math.floor(planet.techLevel.code / 2), this.environmentMinTechLevel(planet) - 2);
     return Math.min(Math.max(tl, floor), planet.techLevel.code);
   }
 
@@ -437,7 +445,8 @@ class TechLevelGenerator {
   static computeTechLevelDetails(planet) {
     if (planet.population.code === 0) return;
     planet.techLevel.highCommonTechLevel = planet.techLevel.code;
-    planet.techLevel.lowCommonTechLevel = this.lowCommonTechLevel(planet);
+    // The nations of a balkanised world have theirs already.
+    planet.techLevel.lowCommonTechLevel ??= this.lowCommonTechLevel(planet);
     this.energy(planet);
     this.electronics(planet);
     this.manufacturing(planet);

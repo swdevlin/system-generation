@@ -32,6 +32,7 @@ const DONT_EXPORT = [
   // Input only: the values in use are in `economics` and `population`.
   'economicsFromDefinition',
   'cultureFromDefinition',
+  'nationMultipliers',
 ];
 
 const toJSON = (obj, ancestors = new WeakSet()) => {

@@ -12,6 +12,7 @@ class SocialCharacteristicsAssigner {
     this.star = star;
     this.spec = spec;
     this.starSystem = starSystem;
+    this.starSystem.allowCaptiveGovernment = spec.allowCaptiveGovernment ?? true;
   }
 
   assign() {

@@ -179,6 +179,21 @@ the source of heat, not its gas giant primary, the length of the gas giant's yea
 is considered instead". A moon locked 1:1 to its planet therefore has a finite
 solar day - the synodic month - and not a permanent one.
 
+Balkanised worlds follow the World Builder's Handbook (pages 156-193), with these readings:
+- A faction that rolls Government 7 is rolled again. The book has it split into D3+1 more
+  factions, which can repeat without end; here its nations are its internal divisions.
+- Every nation is generated, and the multipliers the book offers for a 5 or 6 are always
+  applied. A faction never has more nations than people.
+- The nations of a faction share its government, law and culture. Page 156 allows this, and the
+  Zed Prime example does it.
+- Populations are shared out by the method for major cities, as page 157 suggests. It cannot
+  serve more than 33 nations, so a larger faction weights each by 1D with some variance.
+- The starport is in the largest nation of one faction, picked by population and by how likely its
+  government was to roll the world's law level, which is how page 171 argues for Zed Prime.
+- Page 179 says population DMs to military tech levels are specific to nations, but the example
+  uses the world's population code for all of a nation's tech levels. The example is followed.
+- Relationships are rolled between factions and not between nations.
+
 Economics follows the World Builder's Handbook (pages 186-193), with these readings:
 - The inequality rating is limited to 0-100. The book defines 0 as everyone having
   an equal share and 100 as one person having everything, and says no society is

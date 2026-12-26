@@ -11,6 +11,10 @@ const assignCentralisation = (planet) => {
   else if (gov === 7) govDM = 1;
   else if (gov >= 12) govDM = 2;
 
+  // WBH 158 - the governments of a balkanised world "receive both the DM+1 for balkanisation and
+  // any DM for their specific government"
+  if (planet.isBalkanised) govDM += 1;
+
   let pcrDM = 0;
   if (pcr <= 3) pcrDM = -1;
   else if (pcr === 7 || pcr === 8) pcrDM = 1;

@@ -9,6 +9,7 @@ const orbitMechanicsRouter = require('./service/orbitMechanics');
 const subsectorRouter = require('./service/subsector');
 const socialCharacteristicsRouter = require('./service/socialCharacteristics');
 const cultureRouter = require('./service/culture');
+const factionsRouter = require('./service/factions');
 const uwpRouter = require('./service/uwp');
 const starportCapacityRouter = require('./service/starportCapacity');
 
@@ -60,6 +61,7 @@ app.use('/orbit_mechanics', orbitMechanicsRouter);
 app.use('/subsector', subsectorRouter);
 app.use('/social_characteristics', socialCharacteristicsRouter);
 app.use('/culture', cultureRouter);
+app.use('/factions', factionsRouter);
 app.use('/uwp', uwpRouter);
 app.use('/starport', starportCapacityRouter);
 
