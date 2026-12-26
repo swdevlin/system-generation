@@ -8,6 +8,7 @@ const BalkanisationGenerator = require('../balkanisation/BalkanisationGenerator'
 const FactionGenerator = require('../balkanisation/FactionGenerator');
 const FactionRelationshipGenerator = require('../balkanisation/FactionRelationshipGenerator');
 const NationGenerator = require('../balkanisation/NationGenerator');
+const NationMultipliers = require('../balkanisation/NationMultipliers');
 const PopulationShareAllocator = require('../balkanisation/PopulationShareAllocator');
 const { assignCentralisation } = require('../government/assignGovernmentDetails');
 const { applyPopulationDetails } = require('../population/applyPopulationDetails');
@@ -79,6 +80,7 @@ describe('Balkanisation', function () {
   });
 
   describe('nations (WBH 156)', function () {
+    const both = { onFive: true, onSix: true };
     for (const [roll, pcr, population, reduction, expected] of [
       [1, 3, 7, 2, 1],
       [4, 3, 7, 2, 4],
@@ -88,8 +90,34 @@ describe('Balkanisation', function () {
       [6, 1, 10, 1, 486],
     ])
       it(`is ${expected} on a ${roll} at PCR ${pcr} and population ${population}`, function () {
-        NationGenerator.count(roll, pcr, population, reduction).should.equal(expected);
+        NationGenerator.count(roll, pcr, population, reduction, both).should.equal(expected);
       });
+
+    it('is the roll alone unless a multiplier is on', function () {
+      for (const roll of [1, 2, 3, 4, 5, 6])
+        NationGenerator.count(roll, 3, 7, 2).should.equal(roll);
+    });
+
+    it('multiplies a 5 and a 6 independently', function () {
+      const onFive = { onFive: true, onSix: false };
+      const onSix = { onFive: false, onSix: true };
+      [5, 6].map((roll) => NationGenerator.count(roll, 3, 7, 2, onFive)).should.deep.equal([35, 6]);
+      [5, 6].map((roll) => NationGenerator.count(roll, 3, 7, 2, onSix)).should.deep.equal([5, 210]);
+    });
+
+    it('turns a multiplier on only for a header of true', function () {
+      NationMultipliers.fromHeaders({}).should.deep.equal({ onFive: false, onSix: false });
+      NationMultipliers.fromHeaders({
+        'x-nation-multiplier-five': 'true',
+        'x-nation-multiplier-six': 'false',
+      }).should.deep.equal({ onFive: true, onSix: false });
+    });
+
+    it('gives no faction more than 6 without the multipliers', function () {
+      for (let i = 0; i < 100; i++)
+        for (const { nations } of generate('A867A79-F').balkanisation.factions)
+          nations.length.should.be.within(1, 6);
+    });
 
     it('never outnumber the people', function () {
       ROLL_CACHE.push(6);
@@ -277,7 +305,7 @@ describe('Balkanisation', function () {
       this.timeout(20000);
       for (const uwp of ['C566776-8', 'A867A79-F', 'D512273-9', 'X400870-9'])
         for (let i = 0; i < 100; i++) {
-          const planet = generate(uwp);
+          const planet = generate(uwp, { nationMultipliers: { onFive: true, onSix: true } });
           const { factions, relationships, starportNation } = planet.balkanisation;
           const nations = nationsOf(planet);
           const { censusPopulation, majorCityPopulations } = planet.population;
@@ -326,6 +354,76 @@ describe('Balkanisation', function () {
   });
 });
 
+describe('nation multiplier headers', function () {
+  this.timeout(20000);
+  const app = express();
+  app.use(express.json());
+  app.use((req, res, next) => {
+    req.tenantId = 'test';
+    req.logger = { info: () => {}, error: () => {} };
+    next();
+  });
+  for (const route of ['uwp', 'social_characteristics', 'star_system', 'subsector'])
+    app.use(
+      `/${route}`,
+      require(`../service/${route.replace(/_(.)/, (_, letter) => letter.toUpperCase())}`)
+    );
+
+  const original = BalkanisationGenerator.assignFactions;
+  let received;
+  beforeEach(function () {
+    received = [];
+    BalkanisationGenerator.assignFactions = function (planet, options) {
+      received.push(options.nationMultipliers);
+      return original.call(this, planet, options);
+    };
+  });
+  afterEach(function () {
+    BalkanisationGenerator.assignFactions = original;
+  });
+
+  const uwp = 'C566776-8';
+  const star = { hzco: 1.5, age: 4.5, mass: 0.93, spread: 0.3 };
+  const world = {
+    orbitType: 11,
+    hzcoDeviation: 0.3,
+    habitabilityRating: 8,
+    resourceRating: 5,
+    population: { code: 0 },
+    government: { code: 0 },
+    lawLevel: { code: 0 },
+    techLevel: 0,
+    starPort: 'X',
+    size: 6,
+    atmosphere: { code: 6 },
+    hydrographics: { code: 5 },
+    moons: [],
+  };
+  const social = {
+    system: { primaryStar: { stellarObjects: [world] } },
+    population: { min: 7, max: 7 },
+    government: 7,
+  };
+  for (const [route, body] of [
+    ['uwp', { uwp, orbit: 3, star }],
+    ['social_characteristics', social],
+    ['star_system', { uwp }],
+    ['subsector', { type: 'EMPTY', required: [{ x: 1, y: 1, uwp }] }],
+  ])
+    it(`reach the factions of POST /${route}`, async function () {
+      const res = await chai
+        .request(app)
+        .post(`/${route}`)
+        .set('x-nation-multiplier-five', 'true')
+        .send(body);
+      res.should.have.status(200);
+      received.length.should.be.above(0);
+      for (const multipliers of received)
+        multipliers.should.deep.equal({ onFive: true, onSix: false });
+      JSON.stringify(res.body).should.not.include('nationMultipliers');
+    });
+});
+
 describe('POST /factions', function () {
   const app = express();
   app.use(express.json());
@@ -371,6 +469,19 @@ describe('POST /factions', function () {
     host.techLevel.energy.should.equal(9);
     host.culture.xenophilia.should.equal(14);
     host.economics.perCapitaGWP.should.be.above(0);
+  });
+
+  it('takes the nation multipliers from the headers', async function () {
+    for (let i = 0; i < 30; i++)
+      for (const { nations } of (await post({ planet: planet() })).body.balkanisation.factions)
+        nations.length.should.be.within(1, 6);
+
+    const counts = new Set();
+    for (let i = 0; i < 60; i++) {
+      const res = await post({ planet: planet() }).set('x-nation-multiplier-five', 'true');
+      for (const { nations } of res.body.balkanisation.factions) counts.add(nations.length);
+    }
+    for (const count of counts) count.should.be.oneOf([1, 2, 3, 4, 6, 35]);
   });
 
   it('leaves out the economy of a world without the factors for it', async function () {

@@ -22,6 +22,7 @@ const applyPopulationDetails = (star, planet, starSystem) => {
   planet.techLevel.lowCommonTechLevel = null;
   BalkanisationGenerator.assignFactions(planet, {
     allowCaptiveGovernment: starSystem.allowCaptiveGovernment,
+    nationMultipliers: starSystem.nationMultipliers,
   });
   const isBalkanised = planet.balkanisation !== null;
 

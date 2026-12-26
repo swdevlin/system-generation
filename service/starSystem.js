@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const toJSON = require("../utils/toJSON");
 const generateStarSystem = require("../solarSystems/generateStarSystem");
+const NationMultipliers = require('../balkanisation/NationMultipliers');
 const { hasEmptyGovernmentTypes } = require('./validateGovernmentTypes');
 const { stellarTidalLockingError } = require('./validateStellarTidalLocking');
 const { socialDefinitionError } = require('./validateSocialDefinition');
@@ -25,7 +26,9 @@ router.post('/', (req, res) => {
         return res.status(400).json({ error: socialError });
     }
 
-    const starSystem = generateStarSystem(definition, subsector);
+    const starSystem = generateStarSystem(definition, subsector, undefined, undefined, {
+        nationMultipliers: NationMultipliers.fromHeaders(req.headers),
+    });
 
     const tenant = req.tenantId;
     req.logger.info(`Generated StarSystem`, { tenant });

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { Random } = require('random-js');
 const toJSON = require('../utils/toJSON');
+const NationMultipliers = require('../balkanisation/NationMultipliers');
 const generateStarSystem = require('../solarSystems/generateStarSystem');
 const Populated = require('../solarSystems/populated');
 const { hasEmptyGovernmentTypes } = require('./validateGovernmentTypes');
@@ -73,6 +74,7 @@ router.post('/', (req, res) => {
       if (error) return res.status(400).json({ error });
     }
 
+  const nationMultipliers = NationMultipliers.fromHeaders(req.headers);
   const systems = [];
 
   for (let col = 1; col <= 8; col++)
@@ -95,7 +97,7 @@ router.post('/', (req, res) => {
           defined.allegiance = defaultPopulated.getAllegiance(row, col)?.allegiance;
         }
       }
-      const starSystem = generateStarSystem(defined, subsector, row, col);
+      const starSystem = generateStarSystem(defined, subsector, row, col, { nationMultipliers });
       starSystem.coordinates = coordinate(col, row);
       // fs.writeFileSync(`${outputDir}/${solarSystem.coordinates}-map.svg`, solarSystem.systemMap());
       // let asJson = toJSON(solarSystem.primaryStar);

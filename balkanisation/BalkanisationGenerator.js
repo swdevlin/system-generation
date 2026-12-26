@@ -27,12 +27,12 @@ class BalkanisationGenerator {
   }
 
   // Everything the later stages read: who the factions and nations are, their law and tech levels.
-  static assignFactions(planet, { allowCaptiveGovernment = true } = {}) {
+  static assignFactions(planet, { allowCaptiveGovernment = true, nationMultipliers } = {}) {
     planet.balkanisation = null;
     if (!this.applies(planet)) return;
 
     const factions = FactionGenerator.generate(planet, { allowCaptiveGovernment });
-    for (const faction of factions) NationGenerator.generate(planet, faction);
+    for (const faction of factions) NationGenerator.generate(planet, faction, nationMultipliers);
     PopulationShareAllocator.assignMajorCities(
       factions.flatMap((faction) => faction.nations),
       planet.population.majorCityPopulations

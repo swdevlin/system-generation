@@ -35,6 +35,7 @@ const { applyPopulationDetails } = require('../population/applyPopulationDetails
 
 const assignTidalLock = require('../tidalLock/assignTidalLock');
 const SolarDayGenerator = require('../solarDay/SolarDayGenerator');
+const NationMultipliers = require('../balkanisation/NationMultipliers');
 const ClimateGenerator = require('../climate/ClimateGenerator');
 const toJSON = require('../utils/toJSON');
 
@@ -176,6 +177,7 @@ router.post('/', validateRequest, (req, res) => {
   const isBelt = uwp[1] === '0';
   const starProxy = new PostedStar(star);
   const systemProxy = new PostedSystem(system);
+  systemProxy.nationMultipliers = NationMultipliers.fromHeaders(req.headers);
   const spec = { uwp, orbit, populationDigit: populationDigit ?? null };
   const body = isBelt
     ? processPlanetoidBelt(starProxy, systemProxy, spec)

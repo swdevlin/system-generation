@@ -237,12 +237,17 @@ the cultures of its factions are rolled as well.
 
 ## Balkanisation
 
+The number of nations in a faction is 1D. The book's two optional multipliers (WBH 156) are off
+unless the request carries `x-nation-multiplier-five: true` or `x-nation-multiplier-six: true`.
+`balkanisation/NationMultipliers.js` reads them, and every route that can make a balkanised world
+passes them on as `nationMultipliers`.
+
 `balkanisation/BalkanisationGenerator.js` owns WBH 156-193 for a populated world with Government
 7, and is the only writer of `planet.balkanisation`. Every other world has `null` there.
 
 - A **faction** is a bloc with one government, law level and culture. A **nation** belongs to one
-  and has its own population, common tech levels, major cities and GWP. A world can have
-  hundreds of nations, so a nation holds nothing it shares with its faction.
+  and has its own population, common tech levels, major cities and GWP. With the multipliers a world
+  can have hundreds of nations, so a nation holds nothing it shares with its faction.
 - `starportNation` hosts the starport. The world's law level, law details, tech levels and culture
   are that nation's, and the world's `government` has no `centralisation`, `authority` or
   `structure`. `worldDiversity` is the diversity rolled before the host's replaced it.

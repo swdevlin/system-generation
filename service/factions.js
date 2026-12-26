@@ -3,6 +3,7 @@
 const express = require('express');
 const router = express.Router();
 const BalkanisationGenerator = require('../balkanisation/BalkanisationGenerator');
+const NationMultipliers = require('../balkanisation/NationMultipliers');
 const EconomicsGenerator = require('../economics/EconomicsGenerator');
 
 const VALID_STARPORTS = Object.keys(EconomicsGenerator.PORT_MODIFIERS);
@@ -50,7 +51,10 @@ router.post('/', (req, res) => {
   if (error) return res.status(400).json({ error });
 
   const { planet, allowCaptiveGovernment } = req.body;
-  const balkanisation = BalkanisationGenerator.generateFor(planet, { allowCaptiveGovernment });
+  const balkanisation = BalkanisationGenerator.generateFor(planet, {
+    allowCaptiveGovernment,
+    nationMultipliers: NationMultipliers.fromHeaders(req.headers),
+  });
 
   req.logger.info('Generated factions', { tenant: req.tenantId });
   res.json({ balkanisation });

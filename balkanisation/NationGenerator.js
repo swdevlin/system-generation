@@ -4,22 +4,25 @@ const { d3, d6 } = require('../dice');
 const TechLevelGenerator = require('../techLevel/TechLevelGenerator');
 const romanNumeral = require('../utils/romanNumeral');
 const Nation = require('./Nation');
+const NationMultipliers = require('./NationMultipliers');
 const PopulationShareAllocator = require('./PopulationShareAllocator');
 
 class NationGenerator {
   // WBH 156 - 1D. "On a roll of 5, the Referee may choose to multiply the result by 10 minus the
   // world's PCR, and on a roll of 6, also multiply the result by the world's Population code minus
-  // D3 (but at least by 2)". Both are always applied.
-  static count(roll, concentrationRating, populationCode, reduction) {
-    let count = roll;
-    if (roll >= 5) count *= 10 - concentrationRating;
-    if (roll === 6) count *= Math.max(2, populationCode - reduction);
-    return count;
+  // D3 (but at least by 2)". Each is the referee's choice: a 6 that is not multiplied is 6 nations,
+  // and one that is gets both factors.
+  static count(roll, concentrationRating, populationCode, reduction, multipliers = NationMultipliers.NONE) {
+    const concentrationFactor = 10 - concentrationRating;
+    if (roll === 5 && multipliers.onFive) return roll * concentrationFactor;
+    if (roll === 6 && multipliers.onSix)
+      return roll * concentrationFactor * Math.max(2, populationCode - reduction);
+    return roll;
   }
 
-  static generate(planet, faction) {
+  static generate(planet, faction, multipliers) {
     const { code, concentrationRating } = planet.population;
-    const rolled = this.count(d6(), concentrationRating, code, d3());
+    const rolled = this.count(d6(), concentrationRating, code, d3(), multipliers);
     const count = Math.min(rolled, faction.population);
 
     faction.nations = PopulationShareAllocator.split(

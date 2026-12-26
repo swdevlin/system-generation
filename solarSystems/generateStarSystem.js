@@ -9,7 +9,7 @@ const Populated = require('./populated');
 const StellarTidalLockingPolicy = require('../tidalLock/StellarTidalLockingPolicy');
 const StellarTidalLockingStage = require('./StellarTidalLockingStage');
 
-const generateStarSystem = (definition, subsector, row, col) => {
+const generateStarSystem = (definition, subsector, row, col, { nationMultipliers } = {}) => {
   const sector = { unusualChance: subsector?.unusualChance || 0 };
   const systemName = definition?.name;
   let unusualChance = (subsector?.unusualChance || 0) / 100.0;
@@ -44,6 +44,7 @@ const generateStarSystem = (definition, subsector, row, col) => {
   solarSystem.nativeTech = definition?.nativeTech ?? subsector?.nativeTech ?? true;
   solarSystem.allowCaptiveGovernment =
     definition?.allowCaptiveGovernment ?? subsector?.allowCaptiveGovernment ?? true;
+  solarSystem.nationMultipliers = nationMultipliers;
   solarSystem.governmentTypes = definition?.governmentTypes ?? subsector?.governmentTypes;
   solarSystem.limitedMainWorldEccentricity =
     definition?.limitedMainWorldEccentricity ?? subsector?.limitedMainWorldEccentricity ?? false;
