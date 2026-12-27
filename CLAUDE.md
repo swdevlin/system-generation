@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
+This repository is one of four that make up My Traveller Universe. Read `~/projects/traveller.md` before planning a change: it describes the contracts between them and what to change where. Update it when a contract changes.
+
 This is a Traveller RPG solar system generator that applies the rules from Mongoose
 Publishing's World Builder's Handbook. Originally built for the Deepnight Revelation
 campaign.
